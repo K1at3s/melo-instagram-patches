@@ -1,0 +1,130 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version without leading v (defaults to gradle.properties version)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Resolve release version
+        id: version
+        shell: bash
+        run: |
+          INPUT_VER="${{ github.event.inputs.version }}"
+          TAG_VER=""
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG_VER="${GITHUB_REF_NAME#v}"
+          fi
+          PROP_VER="$(grep -E '^version\s*=' gradle.properties | head -n1 | cut -d= -f2 | xargs)"
+          VERSION="${INPUT_VER:-${TAG_VER:-$PROP_VER}}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          sed -i "s/^version = .*/version = ${VERSION}/" gradle.properties
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Verify tests, descriptors, strings, and build bundle
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          ./gradlew
+          :extensions:instagram:test
+          :patches:checkStringResources
+          :patches:checkExtensionDescriptors
+          :patches:test
+          buildAndroid
+          :patches:generatePatchesList
+          --console=plain --no-parallel --max-workers=1
+
+      - name: Update patches-bundle.json and patches-list.json
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os
+
+          version = os.environ["VERSION"]
+          repo = os.environ["REPO"]
+          now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+
+          bundle = {
+              "created_at": now,
+              "description": f"Melo v{version} for Instagram 458.0.0.58.163 (Morphe Patcher 2.8.2)",
+              "download_url": f"https://github.com/{repo}/releases/download/v{version}/patches-{version}.mpp",
+              "signature_download_url": "",
+              "version": version,
+          }
+          with open("patches-bundle.json", "w", encoding="utf-8") as f:
+              json.dump(bundle, f, indent=2)
+              f.write("\n")
+
+          if os.path.exists("patches-list.json"):
+              with open("patches-list.json", "r", encoding="utf-8") as f:
+                  plist = json.load(f)
+              plist["version"] = version
+              with open("patches-list.json", "w", encoding="utf-8") as f:
+                  json.dump(plist, f, indent=2)
+                  f.write("\n")
+          PY
+
+      - name: Sync release metadata to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradle.properties patches-bundle.json patches-list.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: Release v${{ steps.version.outputs.version }} [skip ci]"
+            git pull --rebase origin main || true
+            git push origin HEAD:main
+          fi
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          MPP="patches/build/libs/patches-${VERSION}.mpp"
+          test -f "$MPP"
+          TAG="v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$MPP" patches-bundle.json patches-list.json --clobber
+          else
+            gh release create "$TAG" "$MPP" patches-bundle.json patches-list.json \
+              --title "Melo $TAG" \
+              --notes-file <(cat <<EOF
+          Melo $TAG for Instagram \`458.0.0.58.163\` (Morphe Patcher \`2.8.2\`).
+
+          ### Add directly in Morphe Manager
+          - **Source URL:** \`https://github.com/${{ github.repository }}\`
+          - **Direct JSON URL:** \`https://raw.githubusercontent.com/${{ github.repository }}/main/patches-bundle.json\`
+          EOF
+          )
+          fi
