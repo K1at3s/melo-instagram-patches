@@ -19,7 +19,8 @@ Ported Community PR Attributions (crimera/piko)
 - Deleted Messages Redesign (crimera/piko#2539): kuntal-devrat
 - Fix story position (crimera/piko#2438): SaintMusa
 - Rounded media corners in feed and story (crimera/piko#2432): vippium
-- Glass navigation bar (crimera/piko#2545): Ramik4
+- Liquid Glass navigation bar, header blur, Reels frosted strip & glass sheets (southstar21dev/southstar21-patches): southstar21
+- AndroidLiquidGlass shader/lens adaptation (Kyant0/AndroidLiquidGlass, Copyright 2025 Kyant, Apache-2.0 — see LICENSES/AndroidLiquidGlass-Apache-2.0.txt): Kyant
 
 HushGram NOTICE
 ---------------
@@ -31,6 +32,7 @@ andrewliang25/morphe-patches, MorpheApp/morphe-patches, and ReVanced.
 Ported HushGram Features & PR Attributions:
 - Don't reply on comment tap: HushGram contributors
 - Keep a seek bar on Reels: HushGram contributors
+- Find the reel you came from (crimera/piko#2476): PrathxmOp & HushGram contributors
 - Save chat photos and videos (SysAdminDoc/HushGram#1040): jizzy002 & HushGram contributors
 All individual feature ports and community PR ports are credited in CREDITS.md,
 README.md, and per-file source headers.

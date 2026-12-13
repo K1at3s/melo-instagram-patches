@@ -1,0 +1,132 @@
+package app.morphe.extension.instagram.patches.navigation.liquidglass;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.graphics.Rect;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+
+import app.morphe.extension.crimera.sharedPreference.SharedPref;
+import app.morphe.extension.instagram.settings.Settings;
+import app.morphe.extension.instagram.settings.SettingsStatus;
+import app.morphe.extension.shared.Utils;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = {35}, manifest = Config.NONE)
+public class LiquidGlassControllerTest {
+    private boolean previousGlassStatus;
+
+    @Before
+    public void setUp() {
+        Utils.setContext(RuntimeEnvironment.getApplication());
+        previousGlassStatus = SettingsStatus.glassNavigationBar;
+        SettingsStatus.glassNavigationBar = true;
+        NavbarStyle.invalidateCache();
+    }
+
+    @After
+    public void tearDown() {
+        SharedPref.setStringPref(Settings.GLASS_PILL_HEIGHT.key, Settings.GLASS_PILL_HEIGHT.defaultValue);
+        SharedPref.setStringPref(Settings.GLASS_OPACITY.key, Settings.GLASS_OPACITY.defaultValue);
+        SharedPref.setBooleanPref(Settings.GLASS_TILT_LIGHT.key, Settings.GLASS_TILT_LIGHT.defaultValue);
+        SettingsStatus.glassNavigationBar = previousGlassStatus;
+        NavbarStyle.invalidateCache();
+    }
+
+    @Test
+    public void defaultStyleMatchesCompactClearPreferences() {
+        NavbarStyle style = NavbarStyle.get();
+        assertEquals(52, style.heightDp);
+        assertEquals(0.55f, style.opacity, 0.001f);
+        assertFalse(style.tiltLight);
+    }
+
+    @Test
+    public void pillClearsBottomSystemNavigationInsetsWhenParentSpansEdgeToEdge() {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
+        Activity activity = controller.get();
+        activity.getResources().getDisplayMetrics().density = 2f;
+
+        FrameLayout root = new FrameLayout(activity);
+        WindowInsets insets = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.navigationBars(), android.graphics.Insets.of(0, 0, 0, 100))
+                .build();
+
+        LinearLayout bar = new LinearLayout(activity) {
+            @Override
+            public WindowInsets getRootWindowInsets() {
+                return insets;
+            }
+        };
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        View tab = new View(activity);
+        tab.setSelected(true);
+        bar.addView(tab, new LinearLayout.LayoutParams(120, 96));
+        bar.setPadding(0, 0, 0, 0);
+
+        root.addView(bar, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, 96, Gravity.BOTTOM));
+        activity.setContentView(root);
+        controller.visible();
+
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+
+        LiquidGlassController glassController = new LiquidGlassController(bar, null, true);
+        glassController.install();
+
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+        glassController.onPreDraw();
+
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+
+        // 52dp pill (104px) + 8dp gap (16px) + 100px system nav inset = 220px total height.
+        assertEquals(220, bar.getHeight());
+        assertTrue("Expected bar paddingBottom (" + bar.getPaddingBottom() + ") to clear 100px nav inset + gap",
+                bar.getPaddingBottom() >= 116);
+        bar.removeCallbacks(null);
+        controller.destroy();
+    }
+
+    @Test
+    public void reelsContentBottomIgnoresEmptyBottomSpacers() {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create();
+        Activity activity = controller.get();
+        FrameLayout host = new FrameLayout(activity);
+        LinearLayout caption = new LinearLayout(activity);
+        caption.addView(new View(activity));
+        caption.layout(0, 1700, 1080, 2000);
+        // Empty ViewGroup spacer at the bottom (no background, no children), mimicking b1514d8.
+        FrameLayout spacer = new FrameLayout(activity);
+        spacer.layout(0, 2000, 1080, 2309);
+        host.addView(caption);
+        host.addView(spacer);
+        assertEquals(2000, ReelsBlur.contentBottom(host));
+        controller.destroy();
+    }
+}

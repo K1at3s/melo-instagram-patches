@@ -324,42 +324,118 @@
         <item>overwrite</item>
     </string-array>
 
-    <string-array name="piko_array_glass_navigation_bar_blur">
-        <item>@string/piko_glass_navigation_bar_level_off</item>
-        <item>@string/piko_glass_navigation_bar_level_low</item>
-        <item>@string/piko_glass_navigation_bar_level_medium_default</item>
-        <item>@string/piko_glass_navigation_bar_level_high</item>
-        <item>@string/piko_glass_navigation_bar_level_max</item>
+    <string-array name="piko_array_glass_blur_radius">
+        <item>0 dp (Off)</item>
+        <item>2 dp (Clear)</item>
+        <item>4 dp (Default)</item>
+        <item>8 dp</item>
+        <item>12 dp (Frosted)</item>
+        <item>16 dp</item>
+        <item>24 dp</item>
     </string-array>
-    <string-array name="piko_array_glass_navigation_bar_blur_val">
+    <string-array name="piko_array_glass_blur_radius_val">
         <item>0</item>
-        <item>10</item>
-        <item>20</item>
+        <item>2</item>
+        <item>4</item>
+        <item>8</item>
+        <item>12</item>
+        <item>16</item>
+        <item>24</item>
+    </string-array>
+
+    <string-array name="piko_array_glass_refraction">
+        <item>0% (Off)</item>
+        <item>30% (Subtle)</item>
+        <item>60% (Default)</item>
+        <item>80%</item>
+        <item>100% (Strong)</item>
+    </string-array>
+    <string-array name="piko_array_glass_refraction_val">
+        <item>0</item>
         <item>30</item>
+        <item>60</item>
+        <item>80</item>
+        <item>100</item>
+    </string-array>
+
+    <string-array name="piko_array_glass_opacity">
+        <item>45% (Very clear)</item>
+        <item>55% (Clear, default)</item>
+        <item>70%</item>
+        <item>86%</item>
+        <item>95%</item>
+        <item>100% (Opaque)</item>
+    </string-array>
+    <string-array name="piko_array_glass_opacity_val">
+        <item>45</item>
+        <item>55</item>
+        <item>70</item>
+        <item>86</item>
+        <item>95</item>
+        <item>100</item>
+    </string-array>
+
+    <string-array name="piko_array_glass_tint">
+        <item>None (Default)</item>
+        <item>Blue</item>
+        <item>Purple</item>
+        <item>Pink</item>
+        <item>Orange</item>
+        <item>Green</item>
+        <item>Teal</item>
+        <item>White</item>
+    </string-array>
+    <string-array name="piko_array_glass_tint_val">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+    </string-array>
+
+    <string-array name="piko_array_glass_height">
+        <item>52 dp (Compact, default)</item>
+        <item>58 dp</item>
+        <item>64 dp</item>
+        <item>72 dp (Tall)</item>
+        <item>80 dp</item>
+    </string-array>
+    <string-array name="piko_array_glass_height_val">
+        <item>52</item>
+        <item>58</item>
+        <item>64</item>
+        <item>72</item>
+        <item>80</item>
+    </string-array>
+
+    <string-array name="piko_array_glass_side_margin">
+        <item>8 dp (Wide)</item>
+        <item>16 dp</item>
+        <item>22 dp (Default)</item>
+        <item>32 dp (Narrow)</item>
+        <item>40 dp</item>
+    </string-array>
+    <string-array name="piko_array_glass_side_margin_val">
+        <item>8</item>
+        <item>16</item>
+        <item>22</item>
+        <item>32</item>
         <item>40</item>
     </string-array>
-    <string-array name="piko_array_glass_navigation_bar_opacity">
-        <item>@string/piko_glass_navigation_bar_level_off</item>
-        <item>@string/piko_glass_navigation_bar_level_low</item>
-        <item>@string/piko_glass_navigation_bar_level_medium_default</item>
-        <item>@string/piko_glass_navigation_bar_level_high</item>
-        <item>@string/piko_glass_navigation_bar_level_max</item>
+
+    <string-array name="piko_array_glass_roundness">
+        <item>25%</item>
+        <item>50%</item>
+        <item>75%</item>
+        <item>100% (Full pill)</item>
     </string-array>
-    <string-array name="piko_array_glass_navigation_bar_opacity_val">
-        <item>0</item>
-        <item>15</item>
-        <item>30</item>
-        <item>45</item>
-        <item>60</item>
-    </string-array>
-    <string-array name="piko_array_glass_navigation_bar_tone">
-        <item>@string/piko_glass_navigation_bar_tone_auto</item>
-        <item>@string/piko_glass_navigation_bar_tone_light</item>
-        <item>@string/piko_glass_navigation_bar_tone_dark</item>
-    </string-array>
-    <string-array name="piko_array_glass_navigation_bar_tone_val">
-        <item>auto</item>
-        <item>light</item>
-        <item>dark</item>
+    <string-array name="piko_array_glass_roundness_val">
+        <item>25</item>
+        <item>50</item>
+        <item>75</item>
+        <item>100</item>
     </string-array>
 </resources>

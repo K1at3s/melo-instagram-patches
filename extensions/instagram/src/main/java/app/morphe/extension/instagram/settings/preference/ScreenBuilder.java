@@ -97,55 +97,208 @@ public class ScreenBuilder {
 
     public void buildGlassNavigationBarSection() {
         if (!SettingsStatus.glassNavigationBar) return;
-        addPreference(
+
+        PreferenceCategory behavior = addCategory(str("piko_glass_cat_behavior"));
+        addPreference(behavior, helper.switchPreference(
+                str("piko_glass_solid"),
+                str("piko_glass_solid_desc"),
+                Settings.GLASS_SOLID
+        ));
+        addPreference(behavior, helper.availableWhen(
                 helper.switchPreference(
-                        str("piko_glass_navigation_bar_floating"),
-                        str("piko_glass_navigation_bar_floating_desc"),
-                        Settings.GLASS_NAVIGATION_BAR_FLOATING
-                )
-        );
-        addPreference(
+                        str("piko_glass_style"),
+                        str("piko_glass_style_desc"),
+                        Settings.GLASS_SOUTHSTAR21_STYLE
+                ),
+                () -> !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
+        ));
+        addPreference(behavior, helper.switchPreference(
+                str("piko_glass_extend_content"),
+                str("piko_glass_extend_content_desc"),
+                Settings.GLASS_EXTEND_CONTENT
+        ));
+        addPreference(behavior, helper.switchPreference(
+                str("piko_glass_shrink_on_scroll"),
+                str("piko_glass_shrink_on_scroll_desc"),
+                Settings.GLASS_SHRINK_ON_SCROLL
+        ));
+        addPreference(behavior, helper.switchPreference(
+                str("piko_glass_switch_after_glide"),
+                str("piko_glass_switch_after_glide_desc"),
+                Settings.GLASS_SWITCH_AFTER_GLIDE
+        ));
+        addPreference(behavior, helper.switchPreference(
+                str("piko_glass_haptics"),
+                str("piko_glass_haptics_desc"),
+                Settings.GLASS_HAPTICS
+        ));
+        addPreference(behavior, helper.availableWhen(
+                helper.switchPreference(
+                        str("piko_glass_blur_videos"),
+                        str("piko_glass_blur_videos_desc"),
+                        Settings.GLASS_BLUR_VIDEOS
+                ),
+                () -> !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
+        ));
+
+        PreferenceCategory effects = addCategory(str("piko_glass_cat_effects"));
+        addPreference(effects, helper.switchPreference(
+                str("piko_glass_effects"),
+                str("piko_glass_effects_desc"),
+                Settings.GLASS_EFFECTS
+        ));
+        addPreference(effects, helper.availableWhen(
+                helper.switchPreference(
+                        str("piko_glass_header_blur"),
+                        str("piko_glass_header_blur_desc"),
+                        Settings.GLASS_HEADER_BLUR
+                ),
+                () -> SharedPref.getBooleanPref(Settings.GLASS_EFFECTS)
+        ));
+        addPreference(effects, helper.availableWhen(
+                helper.switchPreference(
+                        str("piko_glass_header_buttons"),
+                        str("piko_glass_header_buttons_desc"),
+                        Settings.GLASS_HEADER_BUTTONS
+                ),
+                () -> SharedPref.getBooleanPref(Settings.GLASS_EFFECTS)
+                        && SharedPref.getBooleanPref(Settings.GLASS_HEADER_BLUR)
+        ));
+        addPreference(effects, helper.availableWhen(
+                helper.switchPreference(
+                        str("piko_glass_white_header_title"),
+                        str("piko_glass_white_header_title_desc"),
+                        Settings.GLASS_WHITE_HEADER_TITLE
+                ),
+                () -> SharedPref.getBooleanPref(Settings.GLASS_EFFECTS)
+                        && SharedPref.getBooleanPref(Settings.GLASS_HEADER_BLUR)
+        ));
+        addPreference(effects, helper.availableWhen(
+                helper.switchPreference(
+                        str("piko_glass_reels_blur"),
+                        str("piko_glass_reels_blur_desc"),
+                        Settings.GLASS_REELS_BLUR
+                ),
+                () -> SharedPref.getBooleanPref(Settings.GLASS_EFFECTS)
+                        && !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
+        ));
+        addPreference(effects, helper.availableWhen(
+                helper.switchPreference(
+                        str("piko_glass_reels_full_screen"),
+                        str("piko_glass_reels_full_screen_desc"),
+                        Settings.GLASS_REELS_FULL_SCREEN
+                ),
+                () -> SharedPref.getBooleanPref(Settings.GLASS_EFFECTS)
+                        && !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
+                        && SharedPref.getBooleanPref(Settings.GLASS_REELS_BLUR)
+        ));
+        addPreference(effects, helper.availableWhen(
+                helper.switchPreference(
+                        str("piko_glass_reels_clear_glass"),
+                        str("piko_glass_reels_clear_glass_desc"),
+                        Settings.GLASS_REELS_CLEAR_GLASS
+                ),
+                () -> SharedPref.getBooleanPref(Settings.GLASS_EFFECTS)
+                        && !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
+                        && SharedPref.getBooleanPref(Settings.GLASS_REELS_BLUR)
+        ));
+        addPreference(effects, helper.availableWhen(
+                helper.switchPreference(
+                        str("piko_glass_solid_reels"),
+                        str("piko_glass_solid_reels_desc"),
+                        Settings.GLASS_SOLID_REELS
+                ),
+                () -> SharedPref.getBooleanPref(Settings.GLASS_SOLID)
+                        && SharedPref.getBooleanPref(Settings.GLASS_EXTEND_CONTENT)
+        ));
+        addPreference(effects, helper.availableWhen(
+                helper.switchPreference(
+                        str("piko_glass_share_menu"),
+                        str("piko_glass_share_menu_desc"),
+                        Settings.GLASS_SHARE_MENU
+                ),
+                () -> SharedPref.getBooleanPref(Settings.GLASS_EFFECTS)
+        ));
+        addPreference(effects, helper.availableWhen(
+                helper.switchPreference(
+                        str("piko_glass_share_buttons"),
+                        str("piko_glass_share_buttons_desc"),
+                        Settings.GLASS_SHARE_BUTTONS
+                ),
+                () -> SharedPref.getBooleanPref(Settings.GLASS_EFFECTS)
+                        && SharedPref.getBooleanPref(Settings.GLASS_SHARE_MENU)
+        ));
+        addPreference(effects, helper.availableWhen(
+                helper.switchPreference(
+                        str("piko_glass_comments"),
+                        str("piko_glass_comments_desc"),
+                        Settings.GLASS_COMMENTS
+                ),
+                () -> SharedPref.getBooleanPref(Settings.GLASS_EFFECTS)
+        ));
+        addPreference(effects, helper.availableWhen(
+                helper.switchPreference(
+                        str("piko_glass_comments_field"),
+                        str("piko_glass_comments_field_desc"),
+                        Settings.GLASS_COMMENTS_FIELD
+                ),
+                () -> SharedPref.getBooleanPref(Settings.GLASS_EFFECTS)
+                        && SharedPref.getBooleanPref(Settings.GLASS_COMMENTS)
+        ));
+
+        PreferenceCategory look = addCategory(str("piko_glass_cat_look"));
+        addPreference(look, helper.availableWhen(
                 helper.listPreference(
-                        str("piko_glass_navigation_bar_blur"),
-                        str("piko_glass_navigation_bar_blur_desc"),
-                        Settings.GLASS_NAVIGATION_BAR_BLUR
-                )
-        );
-        addPreference(
+                        str("piko_glass_blur_radius"),
+                        str("piko_glass_blur_radius_desc"),
+                        Settings.GLASS_BLUR_RADIUS
+                ),
+                () -> !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
+        ));
+        addPreference(look, helper.availableWhen(
                 helper.listPreference(
-                        str("piko_glass_navigation_bar_opacity"),
-                        str("piko_glass_navigation_bar_opacity_desc"),
-                        Settings.GLASS_NAVIGATION_BAR_OPACITY
-                )
-        );
-        addPreference(
+                        str("piko_glass_refraction"),
+                        str("piko_glass_refraction_desc"),
+                        Settings.GLASS_REFRACTION
+                ),
+                () -> !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
+        ));
+        addPreference(look, helper.availableWhen(
                 helper.listPreference(
-                        str("piko_glass_navigation_bar_tone"),
-                        str("piko_glass_navigation_bar_tone_desc"),
-                        Settings.GLASS_NAVIGATION_BAR_TONE
-                )
-        );
-        addPreference(
+                        str("piko_glass_opacity"),
+                        str("piko_glass_opacity_desc"),
+                        Settings.GLASS_OPACITY
+                ),
+                () -> !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
+        ));
+        addPreference(look, helper.listPreference(
+                str("piko_glass_tint"),
+                str("piko_glass_tint_desc"),
+                Settings.GLASS_TINT
+        ));
+        addPreference(look, helper.availableWhen(
                 helper.switchPreference(
-                        str("piko_glass_navigation_bar_edge"),
-                        str("piko_glass_navigation_bar_edge_desc"),
-                        Settings.GLASS_NAVIGATION_BAR_EDGE
-                )
-        );
-        addPreference(
-                helper.switchPreference(
-                        str("piko_glass_navigation_bar_bubble"),
-                        str("piko_glass_navigation_bar_bubble_desc"),
-                        Settings.GLASS_NAVIGATION_BAR_BUBBLE
-                )
-        );
-        addPreference(
-                helper.switchPreference(
-                        str("piko_glass_navigation_bar_swipe"),
-                        str("piko_glass_navigation_bar_swipe_desc"),
-                        Settings.GLASS_NAVIGATION_BAR_SWIPE
-                )
-        );
+                        str("piko_glass_tilt_light"),
+                        str("piko_glass_tilt_light_desc"),
+                        Settings.GLASS_TILT_LIGHT
+                ),
+                () -> !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
+        ));
+        addPreference(look, helper.listPreference(
+                str("piko_glass_height"),
+                str("piko_glass_height_desc"),
+                Settings.GLASS_PILL_HEIGHT
+        ));
+        addPreference(look, helper.listPreference(
+                str("piko_glass_side_margin"),
+                str("piko_glass_side_margin_desc"),
+                Settings.GLASS_SIDE_MARGIN
+        ));
+        addPreference(look, helper.listPreference(
+                str("piko_glass_roundness"),
+                str("piko_glass_roundness_desc"),
+                Settings.GLASS_ROUNDNESS
+        ));
     }
 
     public void buildFragmentForSearch(String fragmentName, List<Flag> flags) {
@@ -992,6 +1145,18 @@ public class ScreenBuilder {
                     Settings.RESUME_REELS_AFTER_SCROLLING
             ));
         }
+        if (SettingsStatus.findReelOrigin) {
+            addPreference(helper.switchPreference(
+                    str("piko_find_reel_origin"),
+                    str("piko_find_reel_origin_desc"),
+                    Settings.FIND_REEL_ORIGIN
+            ));
+            addPreference(helper.switchPreference(
+                    str("piko_find_reel_origin_on_tap"),
+                    str("piko_find_reel_origin_on_tap_desc"),
+                    Settings.FIND_REEL_ORIGIN_ON_TAP
+            ));
+        }
         if (SettingsStatus.hideReelsCommentBar) {
             addPreference(helper.switchPreference(
                     str("piko_hide_reels_comment_bar"),
@@ -1454,7 +1619,7 @@ public class ScreenBuilder {
             addHomeCategory(Constants.PIKO_FRAGMENT_POSTS);
         }
 
-        if (SettingsStatus.resumeReelsAfterScrolling || SettingsStatus.hideReelsCommentBar || SettingsStatus.reelSeekBar) {
+        if (SettingsStatus.resumeReelsAfterScrolling || SettingsStatus.hideReelsCommentBar || SettingsStatus.reelSeekBar || SettingsStatus.findReelOrigin) {
             addHomeCategory(Constants.PIKO_FRAGMENT_REELS);
         }
 

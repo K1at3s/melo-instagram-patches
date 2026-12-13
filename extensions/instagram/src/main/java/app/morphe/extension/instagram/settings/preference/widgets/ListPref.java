@@ -63,15 +63,27 @@ public class ListPref extends ListPreference {
             } else if (Settings.DOWNLOAD_CONFLICT_POLICY.key.equals(key)) {
                 entries = ResourceUtils.getStringArray("piko_array_download_conflict_policy");
                 entriesValues = ResourceUtils.getStringArray("piko_array_download_conflict_policy_val");
-            } else if (Settings.GLASS_NAVIGATION_BAR_BLUR.key.equals(key)) {
-                entries = ResourceUtils.getStringArray("piko_array_glass_navigation_bar_blur");
-                entriesValues = ResourceUtils.getStringArray("piko_array_glass_navigation_bar_blur_val");
-            } else if (Settings.GLASS_NAVIGATION_BAR_OPACITY.key.equals(key)) {
-                entries = ResourceUtils.getStringArray("piko_array_glass_navigation_bar_opacity");
-                entriesValues = ResourceUtils.getStringArray("piko_array_glass_navigation_bar_opacity_val");
-            } else if (Settings.GLASS_NAVIGATION_BAR_TONE.key.equals(key)) {
-                entries = ResourceUtils.getStringArray("piko_array_glass_navigation_bar_tone");
-                entriesValues = ResourceUtils.getStringArray("piko_array_glass_navigation_bar_tone_val");
+            } else if (Settings.GLASS_BLUR_RADIUS.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_glass_blur_radius");
+                entriesValues = ResourceUtils.getStringArray("piko_array_glass_blur_radius_val");
+            } else if (Settings.GLASS_REFRACTION.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_glass_refraction");
+                entriesValues = ResourceUtils.getStringArray("piko_array_glass_refraction_val");
+            } else if (Settings.GLASS_OPACITY.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_glass_opacity");
+                entriesValues = ResourceUtils.getStringArray("piko_array_glass_opacity_val");
+            } else if (Settings.GLASS_TINT.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_glass_tint");
+                entriesValues = ResourceUtils.getStringArray("piko_array_glass_tint_val");
+            } else if (Settings.GLASS_PILL_HEIGHT.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_glass_height");
+                entriesValues = ResourceUtils.getStringArray("piko_array_glass_height_val");
+            } else if (Settings.GLASS_SIDE_MARGIN.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_glass_side_margin");
+                entriesValues = ResourceUtils.getStringArray("piko_array_glass_side_margin_val");
+            } else if (Settings.GLASS_ROUNDNESS.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_glass_roundness");
+                entriesValues = ResourceUtils.getStringArray("piko_array_glass_roundness_val");
             } else if (key == Settings.CHANGE_LIKE_ANIMATION.key) {
                 entries = ResourceUtils.getStringArray("piko_array_change_like_animation");
                 entriesValues = ResourceUtils.getStringArray("piko_array_change_like_animation_val");

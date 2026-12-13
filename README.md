@@ -26,7 +26,7 @@ Instagram patches for [Morphe](https://morphe.software), built on [Piko](https:/
 
 Prebuilt `.mpp` bundles are also available on [GitHub Releases](https://github.com/kuntal-devrat/Melo/releases).
 
-## Included Patches (80)
+## Included Patches (81)
 
 | Patch | Description | Default | Source |
 | :--- | :--- | :--- | :--- |
@@ -63,10 +63,11 @@ Prebuilt `.mpp` bundles are also available on [GitHub Releases](https://github.c
 | `Download voice message` | Enables downloading DM voice messages | On | Piko |
 | `External downloader` | Forwards post links to an external downloader app | On | Piko |
 | `Filter stories` | Filters stories in the tray by category | On | Piko |
+| `Find the reel you came from` | Scrolls to and outlines the reel you came from (including photo Reels & feed header taps, with optional tap-to-search button; toggles off by default in Reels) | On | [PrathxmOp](https://github.com/PrathxmOp) ([piko#2476](https://github.com/crimera/piko/pull/2476)) + [HushGram](https://github.com/SysAdminDoc/HushGram) + Melo |
 | `Fix story position` | Removes doubled top status-bar offset in modal stories | On | [SaintMusa](https://github.com/SaintMusa) ([piko#2438](https://github.com/crimera/piko/pull/2438)) |
 | `Focus Lock` | Locks Reels/Explore blocking for a selected duration | On | Piko |
 | `Friendship status indicator` | Shows follow-back indicators on profiles and lists | On | Piko |
-| `Glass navigation bar` | Adds translucent frosted/blurred pill navigation bar with bouncy liquid-bubble swipe across tabs (toggle off by default in Appearance) | On | [Ramik4](https://github.com/Ramik4) ([piko#2545](https://github.com/crimera/piko/pull/2545)) + Melo |
+| `Glass navigation bar` | Replaces the bottom tab bar with an iOS 26 Liquid Glass pill (live blur, edge refraction, glide gestures, header blur, Reels frosted strip, glass comments & share sheets, and solid/legacy device fallback; toggle off by default in Appearance) | On | [southstar21](https://github.com/southstar21dev/southstar21-patches) + [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) + Melo |
 | `Hidden chats` | Moves selected DM threads into a separate inbox | On | Piko |
 | `Hide Reels comment bar` | Hides the comment bar at the bottom of Reels | On | Piko |
 | `Hide Reels follow button` | Hides the follow button on Reels | On | Piko |

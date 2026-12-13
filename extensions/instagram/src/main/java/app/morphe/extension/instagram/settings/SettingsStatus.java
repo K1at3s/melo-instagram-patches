@@ -257,6 +257,8 @@ public class SettingsStatus {
     public static void followListNonFollowerBadge() { followListNonFollowerBadge = true; }
     public static boolean resumeReelsAfterScrolling = false;
     public static void resumeReelsAfterScrolling() { resumeReelsAfterScrolling = true; }
+    public static boolean findReelOrigin = false;
+    public static void findReelOrigin() { findReelOrigin = true; }
     public static boolean hideReelsCommentBar = false;
     public static void hideReelsCommentBar() {
         hideReelsCommentBar = true;
@@ -388,7 +390,6 @@ public class SettingsStatus {
         FLAGS.put(str("piko_remove_empty_bottom_space"),SettingsStatus.removeEmptyBottomSpace);
         FLAGS.put(str("piko_glass_navigation_bar"),SettingsStatus.glassNavigationBar);
         FLAGS.put(str("piko_glass_navigation_bar_customize"),SettingsStatus.glassNavigationBar);
-        FLAGS.put(str("piko_glass_navigation_bar_swipe"),SettingsStatus.glassNavigationBar);
         FLAGS.put(str("piko_save_media_comment"),SettingsStatus.saveMediaCommentButton);
         FLAGS.put(str("piko_copy_comment"),SettingsStatus.copyCommentButton);
         FLAGS.put(str("piko_comment_tap_no_reply"),SettingsStatus.commentTapNoReply);
@@ -398,6 +399,8 @@ public class SettingsStatus {
         FLAGS.put(str("piko_hide_share_button"), SettingsStatus.hideShareButton);
         FLAGS.put(str("piko_improve_image_viewing"),SettingsStatus.improveImageViewing);
         FLAGS.put(str("piko_resume_reels_after_scrolling"), SettingsStatus.resumeReelsAfterScrolling);
+        FLAGS.put(str("piko_find_reel_origin"), SettingsStatus.findReelOrigin);
+        FLAGS.put(str("piko_find_reel_origin_on_tap"), SettingsStatus.findReelOrigin);
         FLAGS.put(str("piko_hide_reels_comment_bar"), SettingsStatus.hideReelsCommentBar);
         FLAGS.put(str("piko_reel_seek_bar"), SettingsStatus.reelSeekBar);
         FLAGS.put(str("piko_reel_seek_bar_thumb"), SettingsStatus.reelSeekBar);
