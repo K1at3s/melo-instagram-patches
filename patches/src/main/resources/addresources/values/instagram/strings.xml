@@ -101,6 +101,8 @@
     <string name="piko_hide_notes_tray">Hide notes tray</string>
     <string name="piko_hide_notes_tray_desc">Hides notes tray in DM section</string>
     <string name="piko_hide_group_creation_button_on_sharesheet">Hide group creation button on sharesheet</string>
+    <string name="piko_hide_meta_ai">Hide Meta AI</string>
+    <string name="piko_hide_meta_ai_desc">Removes Meta AI across search bars, DMs, home top bar, reels menus, share sheet, profile, stories, feed, and restyle credits</string>
     <string name="piko_hide_reels_follow_button">Hide Reels follow button</string>
     <string name="piko_hide_likes">Hide like buttons</string>
     <string name="piko_hide_share_button">Hide share button</string>
@@ -176,13 +178,7 @@
     <string name="piko_glass_navigation_bar">Glass navigation bar</string>
     <string name="piko_glass_navigation_bar_desc">Makes the bottom tab bar translucent. Blurred on Android 12 and above</string>
     <string name="piko_glass_navigation_bar_customize">Customize glass navigation bar</string>
-    <string name="piko_glass_navigation_bar_customize_desc">Floating style, height, blur, tint and tone</string>
-    <string name="piko_glass_navigation_bar_gap">Distance from the bottom</string>
-    <string name="piko_glass_navigation_bar_gap_desc">How high the floating glass sits above the bottom edge</string>
-    <string name="piko_glass_navigation_bar_height">Height</string>
-    <string name="piko_glass_navigation_bar_height_desc">Height of the floating glass bar</string>
-    <string name="piko_glass_navigation_bar_height_compact">Compact (default)</string>
-    <string name="piko_glass_navigation_bar_height_standard">Standard</string>
+    <string name="piko_glass_navigation_bar_customize_desc">Floating style, blur, tint and tone</string>
     <string name="piko_glass_navigation_bar_blur">Blur</string>
     <string name="piko_glass_navigation_bar_blur_desc">How strongly the content behind the glass is blurred. Android 12 and above</string>
     <string name="piko_glass_navigation_bar_opacity">Tint</string>
@@ -230,6 +226,11 @@
     <string name="piko_send_keyboard_gifs_desc">Sends GIFs picked in the keyboard\'s GIF picker as animated images, instead of showing \"Tap the sticker icon to find and send GIFs\"</string>
     <string name="piko_unlimited_replays">Make ephemeral media permanent</string>
     <string name="piko_unlimited_replays_desc">Changes unexpired view once, view twice media to permanent view</string>
+    <string name="piko_notes_text_color_title">Text color</string>
+    <string name="piko_notes_bubble_color_title">Thought bubble color</string>
+    <string name="piko_notes_preview_sample">Custom Note Preview</string>
+    <string name="piko_enable_notes_custom_text_color">Custom color for Notes text &amp; bubble</string>
+    <string name="piko_enable_notes_custom_text_color_desc">Adds text and thought-bubble color buttons at the start of the Notes Bubble Editor color row</string>
     <string name="piko_ephemeral_caption">Show how ephemeral media was received</string>
     <string name="piko_ephemeral_caption_desc">Adds a line under photos and videos that were sent as ephemeral media saying how they were sent and until when they are available</string>
     <string name="piko_ephemeral_received_once">Received to view once</string>

@@ -114,6 +114,60 @@ public class HookFlags {
 //        BOOL_FLAGS.put("80654", false); //ig_meta_ai_cdd_reels_viewer
     }
 
+    private static void hideMetaAiFlags() {
+        if (!Pref.hideMetaAi()) return;
+
+        // Meta AI entry points, prompts, search integration, reels AI discovery & description pills,
+        // DM composer/upsell shortcuts, and share sheet entry points verified present in IG 458.
+        for (String flag : new String[]{
+                "59918::2", "59918::39", "59918::46", "59918::59", "59918::61",
+                "62449::45",
+                "62485::0", "62485::4", "62485::5", "62485::11",
+                "70108::0",
+                "71155::6",
+                "71628::0",
+                "72519::10", "72519::11", "72519::18",
+                "73643::0", "73643::1",
+                "74933::17", "74933::36",
+                "75278::0", "75278::9",
+                "76479::0",
+                "77059::11", "77059::14",
+                "78149::0", "78149::1", "78149::2",
+                "78970::1", "78970::37", "78970::38",
+                "80654::1", "80654::37",
+                "91489::6",
+                "93548::1",
+                "93786::0",
+                "94598::84",
+                "96235::1",
+                "96543::0",
+                "105426::21", "105426::27", "105426::41",
+                "108911::19",
+                "109730::0",
+                "110316::0", "110316::1", "110316::11",
+                "111509::3",
+                "119736::6",
+                "121836::0",
+                "122162::3",
+                "128853::13",
+                "145349::1", "145349::3",
+                "109730", "80654"
+        }) {
+            BOOL_FLAGS.put(flag, false);
+        }
+
+        // Killswitches and hide flags that must evaluate to true to suppress Meta AI prompts.
+        for (String flag : new String[]{
+                "75278::4", "75278::5",
+                "92518::1", "92518::2", "92518::6",
+                "94598::56", "94598::117",
+                "122162::1",
+                "136724::7"
+        }) {
+            BOOL_FLAGS.put(flag, true);
+        }
+    }
+
     private static void profileActionBarFlags() {
         Set<String> pref = Pref.userProfileActionBarButtons();
         if (!pref.equals(Set.of(Constants.AB_CREATE))) {
@@ -131,12 +185,11 @@ public class HookFlags {
     }
 
     private static void glassNavigationBarFlags() {
-        if (!Pref.glassNavigationBar()) return;
-        // Content has to scroll behind the bar for the glass to show anything.
+        if (!Pref.glassNavigationBarFloating()) return;
+        // Content has to scroll behind the floating pill for the glass to show anything.
+        // Keeping these gated on floating prevents edge-to-edge inset bleed on fixed bars.
         BOOL_FLAGS.put("126024::2", true); // ig_android_modern_ui_edge_to_edge::is_bottom_enabled_for_main_activity
-        if (Pref.glassNavigationBarFloating()) {
-            BOOL_FLAGS.put("126024::12", true); // ig_android_modern_ui_edge_to_edge::is_floating_tab_bar_enabled
-        }
+        BOOL_FLAGS.put("126024::12", true); // ig_android_modern_ui_edge_to_edge::is_floating_tab_bar_enabled
     }
 
     static boolean ownsCatalogEntry(String code) {

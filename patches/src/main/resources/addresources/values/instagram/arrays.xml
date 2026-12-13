@@ -362,26 +362,4 @@
         <item>light</item>
         <item>dark</item>
     </string-array>
-    <string-array name="piko_array_glass_navigation_bar_height">
-        <item>@string/piko_glass_navigation_bar_height_compact</item>
-        <item>@string/piko_glass_navigation_bar_height_standard</item>
-    </string-array>
-    <string-array name="piko_array_glass_navigation_bar_height_val">
-        <item>48</item>
-        <item>54</item>
-    </string-array>
-    <string-array name="piko_array_glass_navigation_bar_gap">
-        <item>@string/piko_glass_navigation_bar_level_off</item>
-        <item>@string/piko_glass_navigation_bar_level_low</item>
-        <item>@string/piko_glass_navigation_bar_level_medium_default</item>
-        <item>@string/piko_glass_navigation_bar_level_high</item>
-        <item>@string/piko_glass_navigation_bar_level_max</item>
-    </string-array>
-    <string-array name="piko_array_glass_navigation_bar_gap_val">
-        <item>0</item>
-        <item>8</item>
-        <item>14</item>
-        <item>22</item>
-        <item>30</item>
-    </string-array>
 </resources>

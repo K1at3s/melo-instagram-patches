@@ -25,6 +25,7 @@ public class Settings {
     public static final BooleanSetting SANITIZE_SHARE_LINKS = new BooleanSetting("sanitize_share_links", true, NOT_REQUIRED);
     public static final StringSetting CUSTOM_SHARING_DOMAIN = new StringSetting("custom_sharing_domain", "", NOT_REQUIRED);
     public static final BooleanSetting HIDE_SUGGESTED_CONTENT = new BooleanSetting("hide_suggested_content", true, REQUIRED);
+    public static final BooleanSetting HIDE_META_AI = new BooleanSetting("hide_meta_ai", true, REQUIRED);
     public static final BooleanSetting DEVELOPER_OPTIONS = new BooleanSetting("enable_developer_options", true, NOT_REQUIRED);
     public static final BooleanSetting DIRECTLY_OPEN_METACONFIG = new BooleanSetting("directly_open_metaconfig",true, NOT_REQUIRED);
     public static final BooleanSetting LIMIT_FOLLOWING_FEED = new BooleanSetting("limit_following_feed", false, REQUIRED);
@@ -99,8 +100,6 @@ public class Settings {
     public static final StringSetting GLASS_NAVIGATION_BAR_BLUR = new StringSetting("glass_navigation_bar_blur", "20", NOT_REQUIRED);
     public static final StringSetting GLASS_NAVIGATION_BAR_OPACITY = new StringSetting("glass_navigation_bar_opacity", "30", NOT_REQUIRED);
     public static final StringSetting GLASS_NAVIGATION_BAR_TONE = new StringSetting("glass_navigation_bar_tone", "auto", NOT_REQUIRED);
-    public static final StringSetting GLASS_NAVIGATION_BAR_GAP = new StringSetting("glass_navigation_bar_gap", "14", NOT_REQUIRED);
-    public static final StringSetting GLASS_NAVIGATION_BAR_HEIGHT = new StringSetting("glass_navigation_bar_height", "48", NOT_REQUIRED);
     public static final BooleanSetting GLASS_NAVIGATION_BAR_EDGE = new BooleanSetting("glass_navigation_bar_edge", true, NOT_REQUIRED);
     public static final BooleanSetting GLASS_NAVIGATION_BAR_BUBBLE = new BooleanSetting("glass_navigation_bar_bubble", true, REQUIRED);
     public static final BooleanSetting GLASS_NAVIGATION_BAR_SWIPE = new BooleanSetting("glass_navigation_bar_swipe", true, NOT_REQUIRED);
@@ -108,6 +107,11 @@ public class Settings {
     public static final BooleanSetting CAROUSEL_PEEK = new BooleanSetting("carousel_peek", false, NOT_REQUIRED);
     public static final BooleanSetting DISABLE_TYPING_STATUS = new BooleanSetting("disable_typing_status", false, NOT_REQUIRED);
     public static final BooleanSetting HIDE_NOTES_TRAY = new BooleanSetting("hide_notes_tray", false, REQUIRED);
+    public static final BooleanSetting ENABLE_NOTES_CUSTOM_TEXT_COLOR = new BooleanSetting("enable_notes_custom_text_color", false, NOT_REQUIRED);
+    public static final BooleanSetting NOTES_CUSTOM_TEXT_COLOR_ENABLED = new BooleanSetting("notes_custom_text_color_enabled", false, NOT_REQUIRED);
+    public static final StringSetting NOTES_CUSTOM_TEXT_COLOR_HEX = new StringSetting("notes_custom_text_color_hex", "#FFFFFF", NOT_REQUIRED);
+    public static final BooleanSetting NOTES_CUSTOM_BUBBLE_COLOR_ENABLED = new BooleanSetting("notes_custom_bubble_color_enabled", false, NOT_REQUIRED);
+    public static final StringSetting NOTES_CUSTOM_BUBBLE_COLOR_HEX = new StringSetting("notes_custom_bubble_color_hex", "#FF4081", NOT_REQUIRED);
     public static final BooleanSetting DISABLE_VIDEO_AUTOPLAY = new BooleanSetting("disable_video_autoplay", false, NOT_REQUIRED);
     public static final StringSetting CHANGE_LIKE_ANIMATION = new StringSetting("change_like_animation", "ARES_LIKE_ACTIVATION", REQUIRED);
     public static final StringSetting CUSTOMISE_STORY_RING_SIZE = new StringSetting("customise_story_ring_size", "100", REQUIRED);

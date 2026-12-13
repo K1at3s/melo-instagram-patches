@@ -105,26 +105,6 @@ public class ScreenBuilder {
                 )
         );
         addPreference(
-                helper.availableWhen(
-                        helper.listPreference(
-                                str("piko_glass_navigation_bar_gap"),
-                                str("piko_glass_navigation_bar_gap_desc"),
-                                Settings.GLASS_NAVIGATION_BAR_GAP
-                        ),
-                        () -> SharedPref.getBooleanPref(Settings.GLASS_NAVIGATION_BAR_FLOATING)
-                )
-        );
-        addPreference(
-                helper.availableWhen(
-                        helper.listPreference(
-                                str("piko_glass_navigation_bar_height"),
-                                str("piko_glass_navigation_bar_height_desc"),
-                                Settings.GLASS_NAVIGATION_BAR_HEIGHT
-                        ),
-                        () -> SharedPref.getBooleanPref(Settings.GLASS_NAVIGATION_BAR_FLOATING)
-                )
-        );
-        addPreference(
                 helper.listPreference(
                         str("piko_glass_navigation_bar_blur"),
                         str("piko_glass_navigation_bar_blur_desc"),
@@ -361,6 +341,16 @@ public class ScreenBuilder {
                             str("piko_send_keyboard_gifs"),
                             str("piko_send_keyboard_gifs_desc"),
                             Settings.SEND_KEYBOARD_GIFS
+                    )
+            );
+        }
+
+        if (SettingsStatus.notesCustomTextColor) {
+            addPreference(
+                    helper.switchPreference(
+                            str("piko_enable_notes_custom_text_color"),
+                            str("piko_enable_notes_custom_text_color_desc"),
+                            Settings.ENABLE_NOTES_CUSTOM_TEXT_COLOR
                     )
             );
         }
@@ -689,6 +679,15 @@ public class ScreenBuilder {
                     str("piko_hide_group_creation_button_on_sharesheet"),
                     "",
                     Settings.HIDE_GROUP_CREATION_BUTTON_ON_SHARESHEET
+            );
+        }
+        if (SettingsStatus.hideMetaAi) {
+            addPreference(
+                    helper.switchPreference(
+                            str("piko_hide_meta_ai"),
+                            str("piko_hide_meta_ai_desc"),
+                            Settings.HIDE_META_AI
+                    )
             );
         }
         if (SettingsStatus.hideReelsFollowButton) {

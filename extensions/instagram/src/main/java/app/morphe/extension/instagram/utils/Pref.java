@@ -211,6 +211,46 @@ public class Pref {
         return lockable(Settings.HIDE_NOTES_TRAY) && SettingsStatus.hideNotesTray;
     }
 
+    public static boolean hideMetaAi() {
+        return SharedPref.getBooleanPref(Settings.HIDE_META_AI) && SettingsStatus.hideMetaAi;
+    }
+
+    public static boolean enableNotesCustomTextColor() {
+        return SettingsStatus.notesCustomTextColor && SharedPref.getBooleanPref(Settings.ENABLE_NOTES_CUSTOM_TEXT_COLOR);
+    }
+
+    public static boolean notesCustomTextColorEnabled() {
+        return enableNotesCustomTextColor() && SharedPref.getBooleanPref(Settings.NOTES_CUSTOM_TEXT_COLOR_ENABLED);
+    }
+
+    public static void setNotesCustomTextColorEnabled(boolean enabled) {
+        SharedPref.setBooleanPref(Settings.NOTES_CUSTOM_TEXT_COLOR_ENABLED.key, enabled);
+    }
+
+    public static String notesCustomTextColorHex() {
+        return SharedPref.getStringPref(Settings.NOTES_CUSTOM_TEXT_COLOR_HEX);
+    }
+
+    public static void setNotesCustomTextColorHex(String hex) {
+        SharedPref.setStringPref(Settings.NOTES_CUSTOM_TEXT_COLOR_HEX.key, hex);
+    }
+
+    public static boolean notesCustomBubbleColorEnabled() {
+        return enableNotesCustomTextColor() && SharedPref.getBooleanPref(Settings.NOTES_CUSTOM_BUBBLE_COLOR_ENABLED);
+    }
+
+    public static void setNotesCustomBubbleColorEnabled(boolean enabled) {
+        SharedPref.setBooleanPref(Settings.NOTES_CUSTOM_BUBBLE_COLOR_ENABLED.key, enabled);
+    }
+
+    public static String notesCustomBubbleColorHex() {
+        return SharedPref.getStringPref(Settings.NOTES_CUSTOM_BUBBLE_COLOR_HEX);
+    }
+
+    public static void setNotesCustomBubbleColorHex(String hex) {
+        SharedPref.setStringPref(Settings.NOTES_CUSTOM_BUBBLE_COLOR_HEX.key, hex);
+    }
+
     public static boolean disableReelsScrolling() {
         return lockable(Settings.DISABLE_REELS_SCROLLING) && SettingsStatus.disableReelsScrolling;
     }
@@ -539,16 +579,6 @@ public class Pref {
     /** auto, light or dark. */
     public static String glassNavigationBarTone() {
         return SharedPref.getStringPref(Settings.GLASS_NAVIGATION_BAR_TONE);
-    }
-
-    /** Distance of the floating glass from the bottom edge in dp. */
-    public static int glassNavigationBarGap() {
-        return parseGlassValue(Settings.GLASS_NAVIGATION_BAR_GAP, 0, 48);
-    }
-
-    /** Height of the floating glass pill in dp. */
-    public static int glassNavigationBarHeight() {
-        return parseGlassValue(Settings.GLASS_NAVIGATION_BAR_HEIGHT, 36, 64);
     }
 
     public static boolean glassNavigationBarEdge() {

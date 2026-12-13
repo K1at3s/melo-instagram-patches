@@ -103,6 +103,8 @@ public final class GlassNavigationBar {
     private static final float SATURATION = 1.7f;
     private static final float SHADOW_RADIUS_DP = 10f;
     private static final float SHADOW_OFFSET_DP = 3f;
+    /** Compact height of the floating glass pill in dp. */
+    private static final int PILL_HEIGHT_DP = 48;
     private static final float EDGE_WIDTH_DP = 1f;
     /** Instagram's dark surface, used when the dark tone is forced over a light theme. */
     private static final int DARK_SURFACE = 0xFF0C1014;
@@ -208,29 +210,28 @@ public final class GlassNavigationBar {
      * The user's choices for the glass, from Melo settings.
      */
     static final class Style {
+        final boolean floating;
         final int blurDp;
         /** Tint opacity in percent. */
         final int opacity;
         final String tone;
-        final int gapDp;
-        /** Height of the floating pill. */
-        final int heightDp;
         final boolean edge;
         final boolean bubble;
 
-        Style(int blurDp, int opacity, String tone, int gapDp, int heightDp, boolean edge, boolean bubble) {
-            this.heightDp = heightDp;
+        Style(boolean floating, int blurDp, int opacity, String tone,
+              boolean edge, boolean bubble) {
+            this.floating = floating;
             this.blurDp = blurDp;
             this.opacity = opacity;
             this.tone = tone == null ? "auto" : tone;
-            this.gapDp = gapDp;
             this.edge = edge;
             this.bubble = bubble;
         }
 
         static Style load() {
-            return new Style(Pref.glassNavigationBarBlur(), Pref.glassNavigationBarOpacity(),
-                    Pref.glassNavigationBarTone(), Pref.glassNavigationBarGap(), Pref.glassNavigationBarHeight(),
+            return new Style(Pref.glassNavigationBarFloating(),
+                    Pref.glassNavigationBarBlur(), Pref.glassNavigationBarOpacity(),
+                    Pref.glassNavigationBarTone(),
                     Pref.glassNavigationBarEdge(), Pref.glassNavigationBarBubble());
         }
 
@@ -238,13 +239,17 @@ public final class GlassNavigationBar {
         public boolean equals(Object other) {
             if (!(other instanceof Style)) return false;
             Style style = (Style) other;
-            return blurDp == style.blurDp && opacity == style.opacity && tone.equals(style.tone)
-                    && gapDp == style.gapDp && heightDp == style.heightDp && edge == style.edge && bubble == style.bubble;
+            return floating == style.floating
+                    && blurDp == style.blurDp && opacity == style.opacity && tone.equals(style.tone)
+                    && edge == style.edge && bubble == style.bubble;
         }
 
         @Override
         public int hashCode() {
-            return (((blurDp * 31 + opacity) * 31 + gapDp) * 31 + heightDp) * 31 + tone.hashCode();
+            int result = blurDp * 31 + opacity;
+            result = result * 31 + tone.hashCode();
+            result = result * 31 + (floating ? 1 : 0);
+            return result;
         }
     }
 
@@ -386,10 +391,13 @@ public final class GlassNavigationBar {
         private final int[] barIds;
         private final int[] tabIds;
         private final int[] hiddenIds;
+        private final View[] hiddenViews;
         private final int styleTagId;
         private final int[] decorLocation = new int[2];
         private final int[] barLocation = new int[2];
         private final List<SurfacePatch> surfaces = new ArrayList<>();
+        private final List<SurfacePatch> surfacePool = new ArrayList<>();
+        private int surfacePoolIdx;
         private final RectF capture = new RectF();
         /** Selected-tab backgrounds already restyled, with the tone they were restyled for. */
         private final Map<Drawable, Boolean> bubbles = new WeakHashMap<>();
@@ -401,20 +409,22 @@ public final class GlassNavigationBar {
         private Style style;
         private View bar;
         private GlassDrawable glass;
-        private int gap;
-        /** Gap added to Instagram's own height and bottom padding of the bar. */
-        private int heightGap;
-        private int paddingGap;
-        private int liftedHeight = -1;
-        private int liftedPadding = -1;
         private int frames;
         /** Configuration {@link #stableInsets} belong to. */
         private String insetsConfig;
         /** Pill insets for {@link #insetsConfig}, from Instagram's first inset pill background. */
         @Nullable
         private Rect stableInsets;
+        /** Cached surface color and pill center from floating state to avoid flicker on Reels. */
+        @Nullable
+        private Integer stableSurfaceColor;
+        private int stableSurfaceNightMode = -1;
+        /** Distance from bar bottom to floating pill center so shrinking tab_bar_top never drops the pill. */
+        private float stablePillCenterFromBottom = -1f;
         private final int[] coverLocation = new int[2];
         private final PillSwipeHelper swipeHelper;
+        private final ReelsNavbarAdjuster reelsAdjuster;
+        private final BottomSheetImeAdjuster imeAdjuster;
         private boolean redrawScheduled;
         private boolean failed;
 
@@ -424,8 +434,11 @@ public final class GlassNavigationBar {
             this.barIds = ids(BAR_IDS);
             this.tabIds = ids(TAB_IDS);
             this.hiddenIds = ids(HIDDEN_IDS);
+            this.hiddenViews = new View[hiddenIds.length];
             this.styleTagId = id(STYLE_TAG_ID);
             this.swipeHelper = new PillSwipeHelper(activity, decor, FILL_WIDTH_RATIO);
+            this.reelsAdjuster = new ReelsNavbarAdjuster(decor);
+            this.imeAdjuster = new BottomSheetImeAdjuster(decor);
             setStyle(Style.load());
         }
 
@@ -436,12 +449,19 @@ public final class GlassNavigationBar {
         }
 
         private void setStyle(Style value) {
+            boolean modeChanged = style != null && style.floating != value.floating;
             style = value;
-            gap = Math.round(value.gapDp * density);
             if (glass != null) {
-                glass.setPalette(new Palette(glass.palette.instagramColor, value));
-                if (!glass.floating) glass.setLift(0);
-                else glass.setPillHeight(pillPx());
+                if (modeChanged && bar != null && bar.isAttachedToWindow()) {
+                    if (!value.floating) {
+                        stableInsets = null;
+                        stablePillCenterFromBottom = -1f;
+                    }
+                    adopt(bar);
+                } else {
+                    glass.setPalette(new Palette(glass.palette.instagramColor, value));
+                    if (glass.floating) glass.setPillHeight(pillPx());
+                }
             }
         }
 
@@ -450,6 +470,7 @@ public final class GlassNavigationBar {
                 Style value = Style.load();
                 if (value.equals(style)) return;
                 setStyle(value);
+                if (!value.floating) reelsAdjuster.reset();
                 if (bar != null) bar.invalidate();
             } catch (Throwable t) {
                 Logger.printException(() -> "Glass navigation bar: style reload failed", t);
@@ -466,36 +487,59 @@ public final class GlassNavigationBar {
             if (observer.isAlive()) observer.removeOnPreDrawListener(this);
             handler.removeCallbacksAndMessages(null);
             swipeHelper.detach();
-            if (bar != null) unlift(bar);
+            reelsAdjuster.reset();
+            imeAdjuster.reset();
             bar = null;
             glass = null;
         }
 
         @Override
         public boolean onPreDraw() {
+            imeAdjuster.update();
             if (failed) return true;
             if (!Pref.glassNavigationBar()) {
                 swipeHelper.updateTarget(null, null);
-                if (bar != null) unlift(bar);
+                reelsAdjuster.reset();
+                reelsAdjuster.expandTouchStripOnly();
                 return true;
             }
             try {
                 View current = bar;
                 if (current == null || !current.isAttachedToWindow()) {
                     current = findBar();
-                    if (current == null) return true;
+                    if (current == null) {
+                        reelsAdjuster.reset();
+                        return true;
+                    }
                     bind(current);
                 }
-                if (current.getVisibility() != View.VISIBLE || current.getWidth() == 0) return true;
+                if (current.getVisibility() != View.VISIBLE || current.getWidth() == 0) {
+                    reelsAdjuster.update(current, glass != null ? glass.shape : null,
+                            glass != null && glass.floating, style.edge);
+                    return true;
+                }
 
                 // Instagram restyles the bar on theme, session and layout changes.
                 if (current.getBackground() != glass) adopt(current);
-                if (glass.floating) lift(current);
-                else unlift(current);
+                if (glass.floating) {
+                    glass.setPillHeight(pillPx());
+                    float measuredCenter = tabsCenter(current);
+                    if (isFloatingStyle(current) && measuredCenter > 0f && current.getHeight() > 0) {
+                        stablePillCenterFromBottom = current.getHeight() - measuredCenter;
+                    }
+                    float center = stablePillCenterFromBottom >= 0f && current.getHeight() > 0
+                            ? current.getHeight() - stablePillCenterFromBottom
+                            : measuredCenter;
+                    glass.setPillCenter(center);
+                }
+                boolean periodicCheck = (frames++ % DECORATION_CHECK_FRAMES) == 0;
+                if (style.bubble && periodicCheck) silenceNativeBubbles(current);
                 swipeHelper.updateTarget(current, glass);
-                if (style.bubble) styleBubbles(current);
-                if (frames++ % DECORATION_CHECK_FRAMES == 0) {
-                    hideDecorations();
+                swipeHelper.syncBubble(current, glass, style.bubble);
+                reelsAdjuster.update(current, glass.shape, glass.floating, style.edge);
+                hideDecorations();
+
+                if (periodicCheck) {
                     unringBadges(current, 0);
                 }
 
@@ -506,6 +550,7 @@ public final class GlassNavigationBar {
                 Rect shape = glass.shape;
                 capture.set(x + shape.left, y + shape.top, x + shape.right, y + shape.bottom);
                 surfaces.clear();
+                surfacePoolIdx = 0;
                 if (glass.blurs()) {
                     collectSurfaces(decor, 0f, 0f, -Float.MAX_VALUE, -Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, current);
                 }
@@ -513,6 +558,8 @@ public final class GlassNavigationBar {
             } catch (Throwable t) {
                 // Never break drawing of the whole window: fall back to Instagram's own bar.
                 failed = true;
+                reelsAdjuster.reset();
+                imeAdjuster.reset();
                 Logger.printException(() -> "Glass navigation bar: disabled after error", t);
             }
             return true;
@@ -536,10 +583,6 @@ public final class GlassNavigationBar {
         private void bind(View view) {
             bar = view;
             glass = new GlassDrawable(density, new Palette(Color.WHITE, style));
-            heightGap = 0;
-            paddingGap = 0;
-            liftedHeight = -1;
-            liftedPadding = -1;
             adopt(view);
             Logger.printDebug(() -> "Glass navigation bar: bound to " + view.getClass().getName());
         }
@@ -549,22 +592,48 @@ public final class GlassNavigationBar {
          */
         private void adopt(View view) {
             Drawable original = view.getBackground();
-            boolean floatingWanted = Pref.glassNavigationBarFloating();
-            boolean floating = original instanceof InsetDrawable
-                    || isFloatingStyle(view)
-                    || (floatingWanted && (isFloatingPositionStyle(view) || stableInsets != null));
+            boolean floatingWanted = style.floating;
+            boolean nativeFloating = original instanceof InsetDrawable || isFloatingStyle(view);
+            boolean floating = floatingWanted
+                    && (nativeFloating || isFloatingPositionStyle(view) || stableInsets != null);
             Rect insets = new Rect();
-            // The insets place the pill inside the full-width bar. The glass has no padding, so
-            // setBackground keeps the padding Instagram set for the tabs.
             if (original instanceof InsetDrawable) {
                 original.getPadding(insets);
             } else if (floating && original instanceof GlassDrawable) {
                 insets.set(((GlassDrawable) original).baseInsets);
             }
-            if (floating) stableInsets(insets);
+            if (floating) {
+                stableInsets(insets);
+                if (nativeFloating && view.getHeight() > 0) {
+                    float center = tabsCenter(view);
+                    if (center > 0f) stablePillCenterFromBottom = view.getHeight() - center;
+                }
+            }
+            int nightMode = decor.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            if (stableSurfaceNightMode != nightMode) {
+                stableSurfaceNightMode = nightMode;
+                stableSurfaceColor = null;
+            }
+            int resolvedColor = surfaceColor(original);
+            if (floating && !nativeFloating && stableSurfaceColor != null) {
+                // Keep the cached theme surface when switching to Reels so the tint never flashes.
+                resolvedColor = stableSurfaceColor;
+            } else if (nativeFloating || !floating) {
+                stableSurfaceColor = resolvedColor;
+            }
             glass.setShape(floating, insets, floating ? pillPx() : 0);
-            glass.setPalette(new Palette(surfaceColor(original), style));
-            view.setBackground(glass);
+            if (floating) {
+                float center = stablePillCenterFromBottom >= 0f && view.getHeight() > 0
+                        ? view.getHeight() - stablePillCenterFromBottom
+                        : tabsCenter(view);
+                glass.setPillCenter(center);
+            }
+            if (glass.palette == null
+                    || glass.palette.instagramColor != resolvedColor
+                    || !style.equals(glass.palette.style)) {
+                glass.setPalette(new Palette(resolvedColor, style));
+            }
+            if (view.getBackground() != glass) view.setBackground(glass);
 
             // Opaque solid fills inside the bar would hide the glass.
             if (view instanceof ViewGroup) {
@@ -581,9 +650,9 @@ public final class GlassNavigationBar {
             hideDecorations();
         }
 
-        /** The chosen pill height in pixels. */
+        /** Compact pill height in pixels. */
         private int pillPx() {
-            return Math.round(style.heightDp * density);
+            return Math.round(PILL_HEIGHT_DP * density);
         }
 
         /**
@@ -619,6 +688,7 @@ public final class GlassNavigationBar {
             if (!key.equals(insetsConfig)) {
                 insetsConfig = key;
                 stableInsets = null;
+                stablePillCenterFromBottom = -1f;
             }
             if (stableInsets == null) {
                 if (insets.left > 0 && insets.right > 0) stableInsets = new Rect(insets);
@@ -633,56 +703,6 @@ public final class GlassNavigationBar {
             insets.left = stableInsets.left;
             insets.right = stableInsets.right;
             insets.top = stableInsets.top;
-        }
-
-        /**
-         * Floats the pill above the bottom edge. Instagram sizes the floating bar to end at the
-         * navigation inset, so the bar grows by the gap and its tabs, aligned to its bottom
-         * padding, move up with the glass. Instagram sets the height and the padding on different
-         * occasions, so the gap is tracked for each: whichever Instagram sets again gets the gap
-         * again, and only once.
-         */
-        private void lift(View view) {
-            ViewGroup.LayoutParams params = view.getLayoutParams();
-            if (params == null || params.height <= 0) return;
-            if (params.height != liftedHeight) heightGap = 0;
-            if (heightGap != gap) {
-                params.height += gap - heightGap;
-                heightGap = gap;
-                view.setLayoutParams(params);
-            }
-            liftedHeight = params.height;
-
-            int padding = view.getPaddingBottom();
-            if (padding != liftedPadding) paddingGap = 0;
-            if (paddingGap != gap) {
-                padding += gap - paddingGap;
-                paddingGap = gap;
-                view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(), padding);
-            }
-            liftedPadding = padding;
-            glass.setPillHeight(pillPx());
-            glass.setPillCenter(tabsCenter(view));
-            glass.setLift(gap);
-        }
-
-        /**
-         * Takes the gap back when Instagram switches to a fixed bar without sizing it again.
-         */
-        private void unlift(View view) {
-            ViewGroup.LayoutParams params = view.getLayoutParams();
-            if (params != null && heightGap != 0 && params.height == liftedHeight) {
-                params.height -= heightGap;
-                view.setLayoutParams(params);
-            }
-            int padding = view.getPaddingBottom();
-            if (paddingGap != 0 && padding == liftedPadding) {
-                view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(), padding - paddingGap);
-            }
-            heightGap = 0;
-            paddingGap = 0;
-            liftedHeight = -1;
-            liftedPadding = -1;
         }
 
         /**
@@ -723,69 +743,69 @@ public final class GlassNavigationBar {
         }
 
         private void hideDecorations() {
-            for (int id : hiddenIds) {
+            for (int i = 0; i < hiddenIds.length; i++) {
+                int id = hiddenIds[i];
                 if (id == 0) continue;
-                View view = decor.findViewById(id);
+                View view = hiddenViews[i];
+                if (view == null || !view.isAttachedToWindow()) {
+                    view = decor.findViewById(id);
+                    hiddenViews[i] = view;
+                }
                 if (view != null && view.getAlpha() != 0f) view.setAlpha(0f);
             }
         }
 
         /**
-         * Instagram's selected tab sits on a solid rounded rectangle: a state list whose selected
-         * state is a layer holding a {@link GradientDrawable}. It becomes a translucent bubble.
+         * Silences Instagram's static rounded-rectangle selection background on tab views so only
+         * {@link GlassDrawable}'s single animated liquid-glass bubble renders.
          */
-        private void styleBubbles(View view) {
+        private void silenceNativeBubbles(View view) {
             if (!(view instanceof ViewGroup)) return;
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
                 View child = group.getChildAt(i);
-                styleBubble(child);
+                silenceNativeBubble(child);
                 if (child instanceof ViewGroup) {
                     ViewGroup tab = (ViewGroup) child;
-                    for (int j = 0; j < tab.getChildCount(); j++) styleBubble(tab.getChildAt(j));
+                    for (int j = 0; j < tab.getChildCount(); j++) silenceNativeBubble(tab.getChildAt(j));
                 }
             }
         }
 
-        private void styleBubble(View view) {
+        private void silenceNativeBubble(View view) {
             Drawable background = view.getBackground();
             if (!(background instanceof StateListDrawable)) return;
-            // Drawables from one resource share their state, and Instagram's switches draw their
-            // track with the same one: copy it before restyling, or their checked track turns
-            // into a faint bubble too.
-            if (!bubbles.containsKey(background)) background = background.mutate();
-            Palette palette = glass.palette;
-            Boolean styledDark = bubbles.get(background);
-            if (styledDark != null && styledDark == palette.dark) return;
+            if (Boolean.TRUE.equals(bubbles.get(background))) return;
+            background = background.mutate();
 
             StateListDrawable states = (StateListDrawable) background;
-            boolean styled = false;
+            boolean silenced = false;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 for (int i = 0; i < states.getStateCount(); i++) {
-                    styled |= styleBubbleShape(states.getStateDrawable(i), palette);
+                    silenced |= clearBubbleShape(states.getStateDrawable(i));
                 }
             } else if (view.isSelected()) {
-                styled = styleBubbleShape(states.getCurrent(), palette);
+                silenced = clearBubbleShape(states.getCurrent());
             }
-            if (styled) {
-                bubbles.put(background, palette.dark);
+            if (silenced) {
+                bubbles.put(background, Boolean.TRUE);
                 background.invalidateSelf();
             }
         }
 
-        private boolean styleBubbleShape(@Nullable Drawable drawable, Palette palette) {
+        private boolean clearBubbleShape(@Nullable Drawable drawable) {
             if (drawable instanceof LayerDrawable) {
                 LayerDrawable layers = (LayerDrawable) drawable;
-                boolean styled = false;
+                boolean cleared = false;
                 for (int i = 0; i < layers.getNumberOfLayers(); i++) {
-                    styled |= styleBubbleShape(layers.getDrawable(i), palette);
+                    cleared |= clearBubbleShape(layers.getDrawable(i));
                 }
-                return styled;
+                return cleared;
             }
             if (drawable instanceof GradientDrawable) {
                 GradientDrawable shape = (GradientDrawable) drawable.mutate();
-                shape.setColor(palette.bubbleFill);
-                shape.setStroke(Math.max(1, Math.round(EDGE_WIDTH_DP * density)), palette.bubbleStroke);
+                shape.setColor(Color.TRANSPARENT);
+                shape.setStroke(0, Color.TRANSPARENT);
                 return true;
             }
             return false;
@@ -808,11 +828,19 @@ public final class GlassNavigationBar {
             if (visibleLeft >= visibleRight || visibleTop >= visibleBottom) return;
 
             if (view instanceof SurfaceView) {
-                SurfacePatch patch = new SurfacePatch();
+                SurfacePatch patch;
+                if (surfacePoolIdx < surfacePool.size()) {
+                    patch = surfacePool.get(surfacePoolIdx++);
+                } else {
+                    patch = new SurfacePatch();
+                    surfacePool.add(patch);
+                    surfacePoolIdx++;
+                }
                 patch.bounds.set(left, top, right, bottom);
                 patch.visible.set(visibleLeft, visibleTop, visibleRight, visibleBottom);
                 SurfaceView surfaceView = (SurfaceView) view;
                 patch.frame = copyFrame(surfaceView);
+                patch.cover = null;
                 if (patch.frame == null) findCover(surfaceView, patch);
                 surfaces.add(patch);
                 return;
@@ -1079,8 +1107,9 @@ public final class GlassNavigationBar {
         private final RectF rect = new RectF();
         private final RectF edge = new RectF();
         private final Path clip = new Path();
-        private final RectF scrubIndicator = new RectF();
-        private float scrubAlpha;
+        private final RectF activeBubble = new RectF();
+        private float activeBubbleAlpha;
+        private boolean activeBubbleHighlighted;
         /** Instagram's pill insets, without the lift. */
         final Rect baseInsets = new Rect();
         /** Height of Instagram's pill, or 0 if unknown. Kept when the bar's height changes. */
@@ -1089,10 +1118,17 @@ public final class GlassNavigationBar {
         private float pillCenter = -1f;
         @Nullable
         private final Object backdrop; // RenderNode on Android 12+
+        @Nullable
+        private Bitmap shadowCache;
+        private int shadowCacheW = -1;
+        private int shadowCacheH = -1;
+        private float shadowCacheRadius = -1f;
+        private int shadowCacheColor;
+        private final Paint shadowBlitPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private int shadowPadPx;
 
         Palette palette;
         boolean floating;
-        private int lift;
 
         GlassDrawable(float density, Palette palette) {
             this.density = density;
@@ -1105,14 +1141,27 @@ public final class GlassNavigationBar {
             setPalette(palette);
         }
 
-        void setScrubIndicator(@Nullable RectF rect, float alpha) {
+        void setActiveBubble(@Nullable RectF rect, float alpha, boolean highlighted) {
             if (rect == null || rect.isEmpty() || alpha <= 0f) {
-                this.scrubIndicator.setEmpty();
-                this.scrubAlpha = 0f;
-            } else {
-                this.scrubIndicator.set(rect);
-                this.scrubAlpha = Math.min(1f, alpha);
+                if (activeBubble.isEmpty() && activeBubbleAlpha == 0f && !activeBubbleHighlighted) return;
+                activeBubble.setEmpty();
+                activeBubbleAlpha = 0f;
+                activeBubbleHighlighted = false;
+                invalidateSelf();
+                return;
             }
+            float clampedAlpha = Math.min(1f, alpha);
+            if (activeBubbleHighlighted == highlighted
+                    && Math.abs(activeBubbleAlpha - clampedAlpha) < 0.002f
+                    && Math.abs(activeBubble.left - rect.left) < 0.15f
+                    && Math.abs(activeBubble.top - rect.top) < 0.15f
+                    && Math.abs(activeBubble.right - rect.right) < 0.15f
+                    && Math.abs(activeBubble.bottom - rect.bottom) < 0.15f) {
+                return;
+            }
+            activeBubble.set(rect);
+            activeBubbleAlpha = clampedAlpha;
+            activeBubbleHighlighted = highlighted;
             invalidateSelf();
         }
 
@@ -1121,27 +1170,46 @@ public final class GlassNavigationBar {
             return backdrop != null && palette.style.blurDp > 0;
         }
 
+        private float blurScale() {
+            return palette != null && palette.style.blurDp > 0 ? 0.5f : 1.0f;
+        }
+
         void setPalette(Palette value) {
+            if (palette != null && palette.instagramColor == value.instagramColor && palette.style.equals(value.style)) {
+                return;
+            }
             palette = value;
             tintPaint.setColor(blurSupported ? value.tint : value.tintNoBlur);
             surfacePaint.setColor(value.surfaceVeil);
             shadowPaint.setShadowLayer(SHADOW_RADIUS_DP * density, 0f, SHADOW_OFFSET_DP * density, value.shadow);
-            if (backdrop != null) Backdrop.setEffect(backdrop, value.style.blurDp * density, value.backdrop);
+            if (backdrop != null) Backdrop.setEffect(backdrop, value.style.blurDp * density * blurScale(), value.backdrop);
             updateShape(getBounds());
             invalidateSelf();
         }
 
         void setShape(boolean floating, Rect insets, int pillHeight) {
+            int nextPillHeight = floating ? pillHeight : 0;
+            int nextLeft = floating ? insets.left : 0;
+            int nextTop = floating ? insets.top : 0;
+            int nextRight = floating ? insets.right : 0;
+            int nextBottom = floating ? insets.bottom : 0;
+            if (this.floating == floating
+                    && this.pillHeight == nextPillHeight
+                    && baseInsets.left == nextLeft
+                    && baseInsets.top == nextTop
+                    && baseInsets.right == nextRight
+                    && baseInsets.bottom == nextBottom) {
+                return;
+            }
             this.floating = floating;
-            baseInsets.set(floating ? insets : new Rect());
-            this.pillHeight = floating ? pillHeight : 0;
-            if (!floating) lift = 0;
+            baseInsets.set(nextLeft, nextTop, nextRight, nextBottom);
+            this.pillHeight = nextPillHeight;
             updateShape(getBounds());
             invalidateSelf();
         }
 
         void setPillCenter(float value) {
-            if (pillCenter == value) return;
+            if (Math.abs(pillCenter - value) < 0.25f) return;
             pillCenter = value;
             updateShape(getBounds());
             invalidateSelf();
@@ -1154,17 +1222,11 @@ public final class GlassNavigationBar {
             invalidateSelf();
         }
 
-        void setLift(int value) {
-            if (lift == value) return;
-            lift = value;
-            updateShape(getBounds());
-            invalidateSelf();
-        }
-
         void record(View root, View bar, int x, int y, List<SurfacePatch> surfaces) {
             if (blurs() && !shape.isEmpty()) {
                 Backdrop.record(backdrop, root, bar, x + shape.left, y + shape.top,
-                        shape.width(), shape.height(), palette.base, surfaces, surfacePaint, framePaint);
+                        shape.width(), shape.height(), palette.base, surfaces, surfacePaint, framePaint,
+                        blurScale(), palette.style.blurDp * density);
             }
         }
 
@@ -1173,11 +1235,16 @@ public final class GlassNavigationBar {
         }
 
         private void updateShape(Rect bounds) {
-            int bottom = bounds.bottom - baseInsets.bottom - lift;
+            int maxBottom = bounds.bottom - baseInsets.bottom;
+            int bottom = maxBottom;
             int top;
             if (floating && pillHeight > 0 && pillCenter >= 0f) {
                 top = bounds.top + Math.round(pillCenter - pillHeight / 2f);
                 bottom = top + pillHeight;
+                if (baseInsets.bottom > 0 && bottom > maxBottom) {
+                    bottom = maxBottom;
+                    top = Math.max(bounds.top, bottom - pillHeight);
+                }
             } else {
                 top = pillHeight > 0 ? Math.max(bounds.top, bottom - pillHeight) : bounds.top + baseInsets.top;
             }
@@ -1210,27 +1277,28 @@ public final class GlassNavigationBar {
 
             int save;
             if (floating) {
-                // Soft shadow outside the pill only, so it does not darken the glass.
-                save = canvas.save();
-                canvas.clipOutPath(clip);
-                canvas.drawRoundRect(rect, radius, radius, shadowPaint);
-                canvas.restoreToCount(save);
+                ensureShadowCache(radius);
+                if (shadowCache != null) {
+                    canvas.drawBitmap(shadowCache, shape.left - shadowPadPx, shape.top - shadowPadPx, shadowBlitPaint);
+                }
             }
 
             save = canvas.save();
             canvas.clipPath(clip);
             if (blurs() && canvas.isHardwareAccelerated()) {
-                Backdrop.draw(canvas, backdrop, shape);
+                Backdrop.draw(canvas, backdrop, shape, blurScale());
             }
             canvas.drawRect(rect, tintPaint);
-            if (scrubAlpha > 0f && !scrubIndicator.isEmpty()) {
-                float scrubRadius = scrubIndicator.height() / 2f;
-                scrubFillPaint.setColor(palette.scrubFill);
-                scrubFillPaint.setAlpha(Math.round(Color.alpha(palette.scrubFill) * scrubAlpha));
-                scrubEdgePaint.setColor(palette.scrubStroke);
-                scrubEdgePaint.setAlpha(Math.round(Color.alpha(palette.scrubStroke) * scrubAlpha));
-                canvas.drawRoundRect(scrubIndicator, scrubRadius, scrubRadius, scrubFillPaint);
-                canvas.drawRoundRect(scrubIndicator, scrubRadius, scrubRadius, scrubEdgePaint);
+            if (activeBubbleAlpha > 0f && !activeBubble.isEmpty()) {
+                float bubbleRadius = activeBubble.height() / 2f;
+                int fillColor = activeBubbleHighlighted ? palette.scrubFill : palette.bubbleFill;
+                int strokeColor = activeBubbleHighlighted ? palette.scrubStroke : palette.bubbleStroke;
+                scrubFillPaint.setColor(fillColor);
+                scrubFillPaint.setAlpha(Math.round(Color.alpha(fillColor) * activeBubbleAlpha));
+                scrubEdgePaint.setColor(strokeColor);
+                scrubEdgePaint.setAlpha(Math.round(Color.alpha(strokeColor) * activeBubbleAlpha));
+                canvas.drawRoundRect(activeBubble, bubbleRadius, bubbleRadius, scrubFillPaint);
+                canvas.drawRoundRect(activeBubble, bubbleRadius, bubbleRadius, scrubEdgePaint);
             }
             if (edgeLight) canvas.drawRect(rect.left, rect.top, rect.right, rect.centerY(), sheenPaint);
             canvas.restoreToCount(save);
@@ -1242,6 +1310,33 @@ public final class GlassNavigationBar {
             } else {
                 canvas.drawLine(edge.left, edge.top, edge.right, edge.top, edgePaint);
             }
+        }
+
+        private void ensureShadowCache(float radius) {
+            int w = shape.width();
+            int h = shape.height();
+            int shadowColor = palette.shadow;
+            if (w <= 0 || h <= 0) return;
+            if (shadowCache != null && shadowCacheW == w && shadowCacheH == h
+                    && Math.abs(shadowCacheRadius - radius) < 0.25f && shadowCacheColor == shadowColor) {
+                return;
+            }
+            int pad = (int) Math.ceil((SHADOW_RADIUS_DP + SHADOW_OFFSET_DP) * density) + 2;
+            int bmpW = w + pad * 2;
+            int bmpH = h + pad * 2;
+            Bitmap bmp = Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(bmp);
+            RectF localRect = new RectF(pad, pad, pad + w, pad + h);
+            Path localClip = new Path();
+            localClip.addRoundRect(localRect, radius, radius, Path.Direction.CW);
+            c.clipOutPath(localClip);
+            c.drawRoundRect(localRect, radius, radius, shadowPaint);
+            shadowCache = bmp;
+            shadowPadPx = pad;
+            shadowCacheW = w;
+            shadowCacheH = h;
+            shadowCacheRadius = radius;
+            shadowCacheColor = shadowColor;
         }
 
         @Override
@@ -1271,6 +1366,9 @@ public final class GlassNavigationBar {
      */
     @RequiresApi(Build.VERSION_CODES.S)
     private static final class Backdrop {
+        private static final List<View> CHAIN = new ArrayList<>(16);
+        private static final List<View> BELOW = new ArrayList<>(16);
+
         static Object create() {
             return new RenderNode("MeloGlassNavigationBar");
         }
@@ -1282,15 +1380,19 @@ public final class GlassNavigationBar {
         }
 
         static void record(Object backdrop, View root, View bar, int x, int y, int width, int height,
-                           int fill, List<SurfacePatch> surfaces, Paint surfacePaint, Paint framePaint) {
+                           int fill, List<SurfacePatch> surfaces, Paint surfacePaint, Paint framePaint,
+                           float scale, float blurMarginPx) {
             RenderNode node = (RenderNode) backdrop;
-            node.setPosition(0, 0, width, height);
-            RecordingCanvas canvas = node.beginRecording(width, height);
+            int rw = Math.max(1, Math.round(width * scale));
+            int rh = Math.max(1, Math.round(height * scale));
+            node.setPosition(0, 0, rw, rh);
+            RecordingCanvas canvas = node.beginRecording(rw, rh);
             try {
                 canvas.drawColor(fill);
                 int save = canvas.save();
+                if (scale != 1.0f) canvas.scale(scale, scale);
                 canvas.translate(-x, -y);
-                drawBehind(canvas, root, bar);
+                drawBehind(canvas, root, bar, blurMarginPx);
                 // Video surfaces punch holes that would show sharp video through the glass: draw
                 // their last copied frame there. Without one, the hole is left open under a
                 // translucent neutral veil, so the video stays visible through frosted glass.
@@ -1325,11 +1427,15 @@ public final class GlassNavigationBar {
             canvas.restoreToCount(save);
         }
 
-        static void draw(Canvas canvas, Object backdrop, Rect bounds) {
+        static void draw(Canvas canvas, Object backdrop, Rect bounds, float scale) {
             RenderNode node = (RenderNode) backdrop;
             if (!node.hasDisplayList()) return;
             int save = canvas.save();
             canvas.translate(bounds.left, bounds.top);
+            if (scale != 1.0f) {
+                float inv = 1.0f / scale;
+                canvas.scale(inv, inv);
+            }
             canvas.drawRenderNode(node);
             canvas.restoreToCount(save);
         }
@@ -1339,44 +1445,57 @@ public final class GlassNavigationBar {
          * Views drawn above it (later siblings with equal or higher Z) and the target's own subtree
          * are skipped, so the bar never records itself. Leaves the canvas moved: callers restore it.
          */
-        private static void drawBehind(Canvas canvas, View root, View target) {
-            List<View> chain = new ArrayList<>();
+        private static void drawBehind(Canvas canvas, View root, View target, float blurMarginPx) {
+            CHAIN.clear();
             for (View view = target; view != null; ) {
-                chain.add(view);
+                CHAIN.add(view);
                 if (view == root) break;
                 ViewParent parent = view.getParent();
                 view = parent instanceof View ? (View) parent : null;
             }
-            if (chain.get(chain.size() - 1) != root) return;
-            Collections.reverse(chain);
+            if (CHAIN.isEmpty() || CHAIN.get(CHAIN.size() - 1) != root) {
+                CHAIN.clear();
+                return;
+            }
+            Collections.reverse(CHAIN);
 
             int start = canvas.save();
             enter(canvas, root, true);
-            for (int level = 0; level < chain.size() - 1; level++) {
-                ViewGroup parent = (ViewGroup) chain.get(level);
-                View branch = chain.get(level + 1);
+            for (int level = 0; level < CHAIN.size() - 1; level++) {
+                ViewGroup parent = (ViewGroup) CHAIN.get(level);
+                View branch = CHAIN.get(level + 1);
                 float branchZ = branch.getZ();
                 int branchIndex = parent.indexOfChild(branch);
 
-                List<View> below = new ArrayList<>();
+                BELOW.clear();
                 for (int i = 0; i < parent.getChildCount(); i++) {
                     View child = parent.getChildAt(i);
                     if (child == branch || child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0f
                             || child instanceof SurfaceView) continue;
                     float z = child.getZ();
-                    if (i < branchIndex ? z <= branchZ : z < branchZ) below.add(child);
+                    if (i < branchIndex ? z <= branchZ : z < branchZ) BELOW.add(child);
                 }
                 // Stable sort keeps index order among equal Z, like ViewGroup's preorder list.
-                Collections.sort(below, (a, b) -> Float.compare(a.getZ(), b.getZ()));
+                if (BELOW.size() > 1) {
+                    Collections.sort(BELOW, (a, b) -> Float.compare(a.getZ(), b.getZ()));
+                }
 
-                for (View child : below) {
+                for (int i = 0, count = BELOW.size(); i < count; i++) {
+                    View child = BELOW.get(i);
                     int save = canvas.save();
                     enter(canvas, child, false);
-                    child.draw(canvas);
+                    // Pad clip reject by the blur margin so views entering the blur radius never pop/flicker.
+                    boolean canReject = !(child instanceof ViewGroup) || ((ViewGroup) child).getClipChildren();
+                    if (!canReject || !canvas.quickReject(-blurMarginPx, -blurMarginPx,
+                            child.getWidth() + blurMarginPx, child.getHeight() + blurMarginPx)) {
+                        child.draw(canvas);
+                    }
                     canvas.restoreToCount(save);
                 }
                 enter(canvas, branch, true);
             }
+            BELOW.clear();
+            CHAIN.clear();
             canvas.restoreToCount(start);
         }
 

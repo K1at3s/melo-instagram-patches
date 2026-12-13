@@ -26,7 +26,7 @@ Instagram patches for [Morphe](https://morphe.software), built on [Piko](https:/
 
 Prebuilt `.mpp` bundles are also available on [GitHub Releases](https://github.com/kuntal-devrat/Melo/releases).
 
-## Included Patches (78)
+## Included Patches (80)
 
 | Patch | Description | Default | Source |
 | :--- | :--- | :--- | :--- |
@@ -35,6 +35,7 @@ Prebuilt `.mpp` bundles are also available on [GitHub Releases](https://github.c
 | `Change like animation` | Selects from built-in like animations | On | Piko |
 | `Clone` | Changes package name (`com.instagram.android.melo`) and app name (`Melo Instagram`) for side-by-side install | Off | Piko |
 | `Copy comment` | Adds buttons to copy comments and commenter usernames on posts and reels | On | Piko |
+| `Custom color for Notes text & bubble` | Adds custom text and thought-bubble color swatches directly inside the Notes Bubble Editor color pager (page 1 slots 1–2, shifting IG swatches right across an extra section) | On | [ViictorNunes](https://github.com/ViictorNunes) ([piko#2088](https://github.com/crimera/piko/pull/2088)) + Melo |
 | `Custom emoji font` | Imports or deletes a custom emoji font | On | Piko |
 | `Custom font` | Replaces the app font from storage | On | Piko |
 | `Custom sharing domain` | Rewrites share domains for posts, reels, and stories | On | Piko |
@@ -65,13 +66,14 @@ Prebuilt `.mpp` bundles are also available on [GitHub Releases](https://github.c
 | `Fix story position` | Removes doubled top status-bar offset in modal stories | On | [SaintMusa](https://github.com/SaintMusa) ([piko#2438](https://github.com/crimera/piko/pull/2438)) |
 | `Focus Lock` | Locks Reels/Explore blocking for a selected duration | On | Piko |
 | `Friendship status indicator` | Shows follow-back indicators on profiles and lists | On | Piko |
-| `Glass navigation bar` | Adds translucent frosted/blurred pill navigation bar with iOS-style horizontal indicator swipe across tabs (toggle off by default in Appearance) | On | [Ramik4](https://github.com/Ramik4) ([piko#2545](https://github.com/crimera/piko/pull/2545)) + Melo |
+| `Glass navigation bar` | Adds translucent frosted/blurred pill navigation bar with bouncy liquid-bubble swipe across tabs (toggle off by default in Appearance) | On | [Ramik4](https://github.com/Ramik4) ([piko#2545](https://github.com/crimera/piko/pull/2545)) + Melo |
 | `Hidden chats` | Moves selected DM threads into a separate inbox | On | Piko |
 | `Hide Reels comment bar` | Hides the comment bar at the bottom of Reels | On | Piko |
 | `Hide Reels follow button` | Hides the follow button on Reels | On | Piko |
 | `Hide feed posts` | Filters feed post types | On | Piko |
 | `Hide group creation button on sharesheet` | Hides group creation on the sharesheet | On | Piko |
 | `Hide hidden requests` | Hides hidden message requests in DMs | On | Piko |
+| `Hide Meta AI` | Removes Meta AI across search bars, DMs, home top bar, reels menus, share sheet, profile, stories, feed, and restyle credits | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Piko |
 | `Hide like buttons` | Hides like buttons on selected surfaces | On | Piko |
 | `Hide notes tray` | Hides the DM notes tray | On | Piko |
 | `Hide reshare button` | Hides the reshare button on posts and reels | On | Piko |

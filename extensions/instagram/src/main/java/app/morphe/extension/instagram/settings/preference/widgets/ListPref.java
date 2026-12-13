@@ -72,12 +72,6 @@ public class ListPref extends ListPreference {
             } else if (Settings.GLASS_NAVIGATION_BAR_TONE.key.equals(key)) {
                 entries = ResourceUtils.getStringArray("piko_array_glass_navigation_bar_tone");
                 entriesValues = ResourceUtils.getStringArray("piko_array_glass_navigation_bar_tone_val");
-            } else if (Settings.GLASS_NAVIGATION_BAR_HEIGHT.key.equals(key)) {
-                entries = ResourceUtils.getStringArray("piko_array_glass_navigation_bar_height");
-                entriesValues = ResourceUtils.getStringArray("piko_array_glass_navigation_bar_height_val");
-            } else if (Settings.GLASS_NAVIGATION_BAR_GAP.key.equals(key)) {
-                entries = ResourceUtils.getStringArray("piko_array_glass_navigation_bar_gap");
-                entriesValues = ResourceUtils.getStringArray("piko_array_glass_navigation_bar_gap_val");
             } else if (key == Settings.CHANGE_LIKE_ANIMATION.key) {
                 entries = ResourceUtils.getStringArray("piko_array_change_like_animation");
                 entriesValues = ResourceUtils.getStringArray("piko_array_change_like_animation_val");
