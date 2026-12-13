@@ -5,6 +5,7 @@
 package app.morphe.extension.instagram.patches.navigation.liquidglass;
 
 import android.annotation.SuppressLint;
+import android.graphics.Bitmap;
 import android.graphics.BlendMode;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -17,6 +18,7 @@ import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.RecordingCanvas;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -25,10 +27,14 @@ import android.graphics.RenderNode;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
+import android.view.PixelCopy;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 
 /**
  * The share sheet's glass, iOS 26 style: a sheet of frosted glass as wide as the screen with
@@ -56,6 +62,13 @@ final class ShareGlassDrawable extends Drawable {
     /** How far down the top rim and sheen run. */
     private static final float RIM_FADE_DP = 28f;
     private static final float SHEEN_DP = 90f;
+    private static final float COMMENTS_AMBIENT_BAND_DP = 76f;
+    private static final float COMMENTS_AMBIENT_INSET_L = 0.08f;
+    private static final float COMMENTS_AMBIENT_INSET_R = 0.84f;
+    private static final float COMMENTS_AMBIENT_SCALE = 0.1f;
+    private static final long COMMENTS_AMBIENT_INTERVAL_MS = 120L;
+    private static final int COMMENTS_AMBIENT_W = 24;
+    private static final int COMMENTS_AMBIENT_H = 12;
 
     private final View host;
     private final float density;
@@ -93,6 +106,21 @@ final class ShareGlassDrawable extends Drawable {
     private static final long SURFACE_SCAN_MS = 500;
     private final java.util.ArrayList<SurfaceView> surfaces = new java.util.ArrayList<>();
     private long surfacesAt = -SURFACE_SCAN_MS;
+
+    private final Handler ambientHandler = new Handler(Looper.getMainLooper());
+    private RenderNode commentsAmbientNode;
+    private final Paint ambientLayerPaint = new Paint();
+    private Bitmap ambientSample;
+    private Bitmap ambientFill;
+    private int[] ambientRaw;
+    private int[] ambientClean;
+    private final Rect ambientSampleRect = new Rect();
+    private final Matrix ambientMatrix = new Matrix();
+    private final Paint ambientPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final PorterDuffXfermode lightenMode = new PorterDuffXfermode(PorterDuff.Mode.LIGHTEN);
+    private long ambientSampledAt;
+    private boolean ambientInFlight;
+    private boolean ambientValid;
 
     /** The share menu's glass. */
     ShareGlassDrawable(View host, float density) {
@@ -232,12 +260,63 @@ final class ShareGlassDrawable extends Drawable {
         int nw = Math.max(1, (int) Math.ceil((right - left) * SCALE));
         int nh = Math.max(1, (int) Math.ceil((bottom - top) * SCALE));
 
+        findSurfaces();
+        boolean gpuAmbient = false;
+        int aw = 0;
+        int ah = 0;
+        if (part == GlassLook.COMMENTS && dark && loc[1] >= Math.round(120f * density)) {
+            if (surfaces.isEmpty()) {
+                float bandPx = COMMENTS_AMBIENT_BAND_DP * density;
+                float minX = w * COMMENTS_AMBIENT_INSET_L;
+                float maxX = w * COMMENTS_AMBIENT_INSET_R;
+                float capW = Math.max(1f, maxX - minX);
+                aw = Math.max(1, Math.round(capW * COMMENTS_AMBIENT_SCALE));
+                ah = Math.max(1, Math.round(bandPx * COMMENTS_AMBIENT_SCALE));
+                if (commentsAmbientNode == null) {
+                    commentsAmbientNode = new RenderNode("CommentsAmbientStrip");
+                    commentsAmbientNode.setClipToBounds(true);
+                }
+                commentsAmbientNode.setPosition(0, 0, aw, ah);
+                RecordingCanvas ac = commentsAmbientNode.beginRecording(aw, ah);
+                try {
+                    ac.scale(aw / capW, ah / bandPx);
+                    ac.translate(-minX, bandPx);
+                    recordBelow(ac, minX, -bandPx, maxX, 0f);
+                } finally {
+                    commentsAmbientNode.endRecording();
+                }
+                gpuAmbient = true;
+                ambientValid = false;
+            } else {
+                maybeSampleCommentsAmbient(root);
+            }
+        } else {
+            ambientValid = false;
+        }
+
         backdrop.setPosition(0, 0, nw, nh);
         RecordingCanvas rc = backdrop.beginRecording(nw, nh);
         try {
             rc.scale(SCALE, SCALE);
             rc.translate(-left, -top);
             recordBelow(rc, left, top, right, bottom);
+            if (gpuAmbient && aw > 0 && ah > 0) {
+                ambientLayerPaint.setBlendMode(BlendMode.LIGHTEN);
+                ambientLayerPaint.setAlpha(235);
+                int ambSave = rc.saveLayer(0f, 0f, w, h, ambientLayerPaint);
+                try {
+                    rc.scale(w / (float) aw, h / (float) ah);
+                    rc.drawRenderNode(commentsAmbientNode);
+                } finally {
+                    rc.restoreToCount(ambSave);
+                }
+            } else if (part == GlassLook.COMMENTS && ambientValid && ambientFill != null && dark) {
+                ambientMatrix.reset();
+                ambientMatrix.setScale(w / (float) COMMENTS_AMBIENT_W, h / (float) COMMENTS_AMBIENT_H);
+                ambientPaint.setXfermode(lightenMode);
+                ambientPaint.setAlpha(245);
+                rc.drawBitmap(ambientFill, ambientMatrix, ambientPaint);
+            }
             rc.drawColor(dark ? Color.BLACK : Color.WHITE, PorterDuff.Mode.DST_OVER);
         } finally {
             backdrop.endRecording();
@@ -278,6 +357,74 @@ final class ShareGlassDrawable extends Drawable {
             sheet.endRecording();
         }
         drawnH = h;
+    }
+
+    private void maybeSampleCommentsAmbient(View root) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ambientInFlight || root == null) return;
+        long now = SystemClock.uptimeMillis();
+        if (now - ambientSampledAt < COMMENTS_AMBIENT_INTERVAL_MS) return;
+        int sheetTop = loc[1];
+        if (sheetTop < Math.round(140f * density) || !host.isAttachedToWindow()) {
+            ambientValid = false;
+            return;
+        }
+        Window window = BackdropSampler.windowOf(host.getContext());
+        if (window == null || root.getWidth() <= 0) return;
+
+        int stripH = Math.round(72f * density);
+        int sBottom = Math.max(2, sheetTop - Math.round(6f * density));
+        int sTop = Math.max(0, sBottom - stripH);
+        int side = Math.round(root.getWidth() * 0.08f);
+        if (root.getWidth() - side <= side || sBottom <= sTop) return;
+
+        ambientSampleRect.set(side, sTop, root.getWidth() - side, sBottom);
+        if (ambientSample == null) {
+            ambientSample = Bitmap.createBitmap(COMMENTS_AMBIENT_W, COMMENTS_AMBIENT_H, Bitmap.Config.ARGB_8888);
+            ambientFill = Bitmap.createBitmap(COMMENTS_AMBIENT_W, COMMENTS_AMBIENT_H, Bitmap.Config.ARGB_8888);
+            ambientRaw = new int[COMMENTS_AMBIENT_W * COMMENTS_AMBIENT_H];
+            ambientClean = new int[COMMENTS_AMBIENT_W * COMMENTS_AMBIENT_H];
+        }
+        ambientSampledAt = now;
+        ambientInFlight = true;
+        try {
+            PixelCopy.request(window, ambientSampleRect, ambientSample, result -> {
+                ambientInFlight = false;
+                if (result == PixelCopy.SUCCESS && host.isAttachedToWindow()) {
+                    ambientSample.getPixels(ambientRaw, 0, COMMENTS_AMBIENT_W, 0, 0,
+                            COMMENTS_AMBIENT_W, COMMENTS_AMBIENT_H);
+                    boolean vis = filterAmbientStrip(ambientRaw, ambientClean, COMMENTS_AMBIENT_W, COMMENTS_AMBIENT_H);
+                    if (vis) {
+                        ambientFill.setPixels(ambientClean, 0, COMMENTS_AMBIENT_W, 0, 0,
+                                COMMENTS_AMBIENT_W, COMMENTS_AMBIENT_H);
+                        ambientValid = true;
+                    } else {
+                        ambientValid = false;
+                    }
+                    invalidateSelf();
+                }
+            }, ambientHandler);
+        } catch (Throwable ignored) {
+            ambientInFlight = false;
+        }
+    }
+
+    private static boolean filterAmbientStrip(int[] src, int[] dst, int width, int height) {
+        int n = width * height;
+        int visCount = 0;
+        for (int i = 0; i < n; i++) {
+            int c = src[i];
+            int r = Color.red(c), g = Color.green(c), b = Color.blue(c);
+            int peak = Math.max(r, Math.max(g, b));
+            if (peak < 18) {
+                dst[i] = Color.TRANSPARENT;
+            } else {
+                visCount++;
+                float scale = peak < 110 ? Math.min(2.0f, 110f / peak) : 1f;
+                dst[i] = Color.argb(255, Math.min(255, Math.round(r * scale)),
+                        Math.min(255, Math.round(g * scale)), Math.min(255, Math.round(b * scale)));
+            }
+        }
+        return visCount * 100 >= n * 35;
     }
 
     private void drawSheenAndRim(Canvas c, int w, int h, float r) {

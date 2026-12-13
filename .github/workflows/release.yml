@@ -69,15 +69,34 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           python3 - <<'PY'
-          import datetime, json, os
+          import datetime, json, os, re
 
           version = os.environ["VERSION"]
           repo = os.environ["REPO"]
           now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
 
+          notes = ""
+          if os.path.exists("CHANGELOG.md"):
+              text = open("CHANGELOG.md", "r", encoding="utf-8").read()
+              m = re.search(rf"^##\s+v?{re.escape(version)}\s*\n(.*?)(?=^##\s+|\Z)", text, re.M | re.S)
+              if m:
+                  notes = m.group(1).strip()
+
+          summary = f"Melo v{version} for Instagram 458.0.0.58.163 (Morphe Patcher 2.8.2)"
+          bundle_desc = f"{summary}\n\n{notes}" if notes else summary
+          with open(".release-notes.md", "w", encoding="utf-8") as nf:
+              nf.write(f"Melo v{version} for Instagram `458.0.0.58.163` (Morphe Patcher `2.8.2`).\n\n")
+              if notes:
+                  nf.write("### What's New\n" + notes + "\n\n")
+              nf.write(
+                  "### Add directly in Morphe Manager\n"
+                  f"- **Source URL:** `https://github.com/{repo}`\n"
+                  f"- **Direct JSON URL:** `https://raw.githubusercontent.com/{repo}/main/patches-bundle.json`\n"
+              )
+
           bundle = {
               "created_at": now,
-              "description": f"Melo v{version} for Instagram 458.0.0.58.163 (Morphe Patcher 2.8.2)",
+              "description": bundle_desc,
               "download_url": f"https://github.com/{repo}/releases/download/v{version}/patches-{version}.mpp",
               "signature_download_url": "",
               "version": version,
@@ -119,12 +138,5 @@ jobs:
           else
             gh release create "$TAG" "$MPP" patches-bundle.json patches-list.json \
               --title "Melo $TAG" \
-              --notes-file <(cat <<EOF
-          Melo $TAG for Instagram \`458.0.0.58.163\` (Morphe Patcher \`2.8.2\`).
-
-          ### Add directly in Morphe Manager
-          - **Source URL:** \`https://github.com/${{ github.repository }}\`
-          - **Direct JSON URL:** \`https://raw.githubusercontent.com/${{ github.repository }}/main/patches-bundle.json\`
-          EOF
-          )
+              --notes-file .release-notes.md
           fi

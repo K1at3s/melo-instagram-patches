@@ -5,7 +5,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
-import android.graphics.Rect;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -25,6 +24,7 @@ import org.robolectric.annotation.Config;
 import app.morphe.extension.crimera.sharedPreference.SharedPref;
 import app.morphe.extension.instagram.settings.Settings;
 import app.morphe.extension.instagram.settings.SettingsStatus;
+import app.morphe.extension.instagram.utils.Pref;
 import app.morphe.extension.shared.Utils;
 
 @RunWith(RobolectricTestRunner.class)
@@ -45,6 +45,8 @@ public class LiquidGlassControllerTest {
         SharedPref.setStringPref(Settings.GLASS_PILL_HEIGHT.key, Settings.GLASS_PILL_HEIGHT.defaultValue);
         SharedPref.setStringPref(Settings.GLASS_OPACITY.key, Settings.GLASS_OPACITY.defaultValue);
         SharedPref.setBooleanPref(Settings.GLASS_TILT_LIGHT.key, Settings.GLASS_TILT_LIGHT.defaultValue);
+        SharedPref.setStringPref(Settings.REEL_SEEK_BAR_OFFSET_DP.key, Settings.REEL_SEEK_BAR_OFFSET_DP.defaultValue);
+        SharedPref.setStringPref(Settings.REEL_SEEK_BAR_TOUCH_HEIGHT.key, Settings.REEL_SEEK_BAR_TOUCH_HEIGHT.defaultValue);
         SettingsStatus.glassNavigationBar = previousGlassStatus;
         NavbarStyle.invalidateCache();
     }
@@ -55,6 +57,7 @@ public class LiquidGlassControllerTest {
         assertEquals(52, style.heightDp);
         assertEquals(0.55f, style.opacity, 0.001f);
         assertFalse(style.tiltLight);
+        assertFalse(SharedPref.getBooleanPref(Settings.GLASS_REELS_FULL_SCREEN));
     }
 
     @Test
@@ -114,19 +117,26 @@ public class LiquidGlassControllerTest {
     }
 
     @Test
-    public void reelsContentBottomIgnoresEmptyBottomSpacers() {
-        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create();
-        Activity activity = controller.get();
-        FrameLayout host = new FrameLayout(activity);
-        LinearLayout caption = new LinearLayout(activity);
-        caption.addView(new View(activity));
-        caption.layout(0, 1700, 1080, 2000);
-        // Empty ViewGroup spacer at the bottom (no background, no children), mimicking b1514d8.
-        FrameLayout spacer = new FrameLayout(activity);
-        spacer.layout(0, 2000, 1080, 2309);
-        host.addView(caption);
-        host.addView(spacer);
-        assertEquals(2000, ReelsBlur.contentBottom(host));
-        controller.destroy();
+    public void seekbarPlacementSettingsClampAndApplyDefaults() {
+        boolean prev = SettingsStatus.reelSeekBar;
+        try {
+            SettingsStatus.reelSeekBar = true;
+            SharedPref.setBooleanPref(Settings.REEL_SEEK_BAR.key, true);
+            assertEquals(0, Pref.reelSeekBarOffsetDp());
+            assertEquals(0, Pref.reelSeekBarTouchHeightDp());
+
+            SharedPref.setStringPref(Settings.REEL_SEEK_BAR_OFFSET_DP.key, "4");
+            SharedPref.setStringPref(Settings.REEL_SEEK_BAR_TOUCH_HEIGHT.key, "72");
+            assertEquals(4, Pref.reelSeekBarOffsetDp());
+            assertEquals(72, Pref.reelSeekBarTouchHeightDp());
+
+            SharedPref.setStringPref(Settings.REEL_SEEK_BAR_OFFSET_DP.key, "-8");
+            assertEquals(0, Pref.reelSeekBarOffsetDp());
+
+            SharedPref.setStringPref(Settings.REEL_SEEK_BAR_OFFSET_DP.key, "16");
+            assertEquals(8, Pref.reelSeekBarOffsetDp());
+        } finally {
+            SettingsStatus.reelSeekBar = prev;
+        }
     }
 }

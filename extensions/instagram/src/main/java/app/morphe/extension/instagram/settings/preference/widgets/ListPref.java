@@ -84,6 +84,12 @@ public class ListPref extends ListPreference {
             } else if (Settings.GLASS_ROUNDNESS.key.equals(key)) {
                 entries = ResourceUtils.getStringArray("piko_array_glass_roundness");
                 entriesValues = ResourceUtils.getStringArray("piko_array_glass_roundness_val");
+            } else if (Settings.REEL_SEEK_BAR_OFFSET_DP.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_reel_seek_bar_offset");
+                entriesValues = ResourceUtils.getStringArray("piko_array_reel_seek_bar_offset_val");
+            } else if (Settings.REEL_SEEK_BAR_TOUCH_HEIGHT.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_reel_seek_bar_touch_height");
+                entriesValues = ResourceUtils.getStringArray("piko_array_reel_seek_bar_touch_height_val");
             } else if (key == Settings.CHANGE_LIKE_ANIMATION.key) {
                 entries = ResourceUtils.getStringArray("piko_array_change_like_animation");
                 entriesValues = ResourceUtils.getStringArray("piko_array_change_like_animation_val");

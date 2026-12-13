@@ -214,23 +214,23 @@ final class HeaderBlurController {
     HeaderBlurController(View root, float density, boolean glassButtons) {
         this.root = root;
         this.density = density;
-        Resources res = root.getResources();
-        headerIds = new int[]{id(res, "main_feed_action_bar"), id(res, "explore_action_bar")};
-        dividerId = id(res, "action_bar_divider");
+        android.content.Context ctx = root.getContext();
+        headerIds = new int[]{id(ctx, "main_feed_action_bar"), id(ctx, "explore_action_bar")};
+        dividerId = id(ctx, "action_bar_divider");
         this.glassButtons = glassButtons;
-        buttonContainerIds = new int[]{id(res, "action_bar_buttons_container_left"),
-                id(res, "action_bar_buttons_container_right")};
-        buttonIds = new int[]{id(res, "explore_action_bar_secondary_button_stub"),
-                id(res, "explore_action_bar_right_button_stub")};
-        searchFieldId = id(res, "action_bar_search_hints_text_layout");
-        storiesTrayId = id(res, "overlay_stories_tray_container");
-        titleTextId = id(res, "title_text");
-        titleChevronId = id(res, "title_chevron");
-        storiesRowId = id(res, "reels_tray_container");
+        buttonContainerIds = new int[]{id(ctx, "action_bar_buttons_container_left"),
+                id(ctx, "action_bar_buttons_container_right")};
+        buttonIds = new int[]{id(ctx, "explore_action_bar_secondary_button_stub"),
+                id(ctx, "explore_action_bar_right_button_stub")};
+        searchFieldId = id(ctx, "action_bar_search_hints_text_layout");
+        storiesTrayId = id(ctx, "overlay_stories_tray_container");
+        titleTextId = id(ctx, "title_text");
+        titleChevronId = id(ctx, "title_chevron");
+        storiesRowId = id(ctx, "reels_tray_container");
     }
 
-    private static int id(Resources res, String name) {
-        return res.getIdentifier(name, "id", "com.instagram.android");
+    private static int id(android.content.Context ctx, String name) {
+        return LiquidGlassNavBar.findId(ctx, name);
     }
 
     /**

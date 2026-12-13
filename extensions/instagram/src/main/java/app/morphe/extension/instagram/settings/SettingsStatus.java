@@ -98,7 +98,11 @@ public class SettingsStatus {
     public static void sendKeyboardGifs() { sendKeyboardGifs = true; }
     public static boolean notesCustomTextColor = false;
     public static void notesCustomTextColor() { notesCustomTextColor = true; }
-    public static boolean dmSection(){ return markChatAsRead || unlimitedReplaysOnEphemeralMedia || saveDeletedMessages || inboxLock || hiddenChats || disableDisappearingMessagesGesture || sendKeyboardGifs || notesCustomTextColor ;}
+    public static boolean chatMediaWalk = false;
+    public static void chatMediaWalk() { chatMediaWalk = true; }
+    public static boolean chatReels = false;
+    public static void chatReels() { chatReels = true; }
+    public static boolean dmSection(){ return markChatAsRead || unlimitedReplaysOnEphemeralMedia || saveDeletedMessages || inboxLock || hiddenChats || disableDisappearingMessagesGesture || sendKeyboardGifs || notesCustomTextColor || chatMediaWalk || chatReels ;}
 
     //Story section
     public static boolean customiseStoryTimestamp = false;
@@ -405,10 +409,18 @@ public class SettingsStatus {
         FLAGS.put(str("piko_reel_seek_bar"), SettingsStatus.reelSeekBar);
         FLAGS.put(str("piko_reel_seek_bar_thumb"), SettingsStatus.reelSeekBar);
         FLAGS.put(str("piko_reel_seek_bar_photos"), SettingsStatus.reelSeekBar);
+        FLAGS.put(str("piko_reel_seek_bar_offset"), SettingsStatus.reelSeekBar);
+        FLAGS.put(str("piko_reel_seek_bar_touch_height"), SettingsStatus.reelSeekBar);
         FLAGS.put(str("piko_unlimited_replays"),SettingsStatus.unlimitedReplaysOnEphemeralMedia);
         FLAGS.put(str("piko_disable_disappearing_messages_gesture"), SettingsStatus.disableDisappearingMessagesGesture);
         FLAGS.put(str("piko_send_keyboard_gifs"), SettingsStatus.sendKeyboardGifs);
         FLAGS.put(str("piko_enable_notes_custom_text_color"), SettingsStatus.notesCustomTextColor);
+        FLAGS.put(str("piko_swipe_chat_media"), SettingsStatus.chatMediaWalk);
+        FLAGS.put(str("piko_swipe_chat_reels"), SettingsStatus.chatReels);
+        FLAGS.put(str("piko_stop_after_chat_reels"), SettingsStatus.chatReels);
+        FLAGS.put(str("piko_only_received_chat_reels"), SettingsStatus.chatReels);
+        FLAGS.put(str("piko_messages_after_chat_reels"), SettingsStatus.chatReels);
+        FLAGS.put(str("piko_block_chat_reels"), SettingsStatus.chatReels);
 
         FLAGS.put(str("piko_customise_story_timestamp"),SettingsStatus.customiseStoryTimestamp);
         FLAGS.put(str("piko_disable_story_flipping"),SettingsStatus.disableStoryFlipping);

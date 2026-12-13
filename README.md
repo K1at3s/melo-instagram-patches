@@ -26,7 +26,7 @@ Instagram patches for [Morphe](https://morphe.software), built on [Piko](https:/
 
 Prebuilt `.mpp` bundles are also available on [GitHub Releases](https://github.com/kuntal-devrat/Melo/releases).
 
-## Included Patches (81)
+## Included Patches (83)
 
 | Patch | Description | Default | Source |
 | :--- | :--- | :--- | :--- |
@@ -67,7 +67,7 @@ Prebuilt `.mpp` bundles are also available on [GitHub Releases](https://github.c
 | `Fix story position` | Removes doubled top status-bar offset in modal stories | On | [SaintMusa](https://github.com/SaintMusa) ([piko#2438](https://github.com/crimera/piko/pull/2438)) |
 | `Focus Lock` | Locks Reels/Explore blocking for a selected duration | On | Piko |
 | `Friendship status indicator` | Shows follow-back indicators on profiles and lists | On | Piko |
-| `Glass navigation bar` | Replaces the bottom tab bar with an iOS 26 Liquid Glass pill (live blur, edge refraction, glide gestures, header blur, Reels frosted strip, glass comments & share sheets, and solid/legacy device fallback; toggle off by default in Appearance) | On | [southstar21](https://github.com/southstar21dev/southstar21-patches) + [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) + Melo |
+| `Glass navigation bar` | Replaces the bottom tab bar with an iOS 26 Liquid Glass pill (live blur, edge refraction, glide gestures, header blur, 120 FPS ambient glass comments & share sheets, and solid/legacy device fallback; toggle off by default in Appearance) | On | [southstar21](https://github.com/southstar21dev/southstar21-patches) + [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) + Melo |
 | `Hidden chats` | Moves selected DM threads into a separate inbox | On | Piko |
 | `Hide Reels comment bar` | Hides the comment bar at the bottom of Reels | On | Piko |
 | `Hide Reels follow button` | Hides the follow button on Reels | On | Piko |
@@ -85,7 +85,7 @@ Prebuilt `.mpp` bundles are also available on [GitHub Releases](https://github.c
 | `Hide suggested content` | Hides suggested posts, reels, and threads | On | Piko |
 | `Improve image viewing` | Requests full-resolution image variants | On | Piko |
 | `Inbox lock` | Guards the DM inbox behind biometric or device lock | On | Piko |
-| `Keep a seek bar on Reels` | Shows seek bar on all Reels including short and photo-with-music reels, with timestamp label and button pass-through (toggle off by default in Reels) | On | [HushGram](https://github.com/SysAdminDoc/HushGram) |
+| `Keep a seek bar on Reels` | Shows seek bar on all Reels including short and photo-with-music reels, with timestamp label, button/vertical-swipe pass-through, and placement/touch options in Liquid Glass settings (toggle off by default in Reels) | On | [HushGram](https://github.com/SysAdminDoc/HushGram) |
 | `Limit feed to following profiles` | Restricts the home feed to followed profiles | On | Piko |
 | `Loop story` | Loops the current story instead of advancing | On | Piko |
 | `Make ephemeral media permanent` | Preserves unexpired view-once/replayable media as permanent | On | Piko |
@@ -105,6 +105,8 @@ Prebuilt `.mpp` bundles are also available on [GitHub Releases](https://github.c
 | `Save deleted messages` | Stores incoming DMs locally with deleted-message inbox and inline chat retention | On | Piko + [kuntal-devrat](https://github.com/kuntal-devrat) ([piko#2539](https://github.com/crimera/piko/pull/2539)) |
 | `Save media comment` | Adds a download button to media comments | On | Piko |
 | `Send keyboard GIFs` | Sends GIFs from system keyboards directly in DMs | On | Piko |
+| `Swipe through a chat's photos and posts` | Lets you swipe between a chat's photos and shared posts without backing out to the thread | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Melo |
+| `Swipe through a chat's reels` | Lets you swipe continuously through reels shared inside a DM thread (toggle off by default in Direct Messages) | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Melo |
 | `Theme` | Material You and AMOLED theming | On | Piko |
 | `Unlock developer options` | Unlocks Instagram Developer Options via long-press on the home icon | On | Piko |
 | `View DMs anonymously` | Prevents sending read receipts in DMs | On | Piko |

@@ -87,8 +87,8 @@ public final class LiquidGlassNavBar {
     }
 
     public static boolean reelsBlurActive() {
-        return barActive() && !solid() && reelsBlur() && blurVideos()
-                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
+        return barActive() && !solid() && reelsBlur()
+                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
     }
 
     /**
@@ -172,9 +172,14 @@ public final class LiquidGlassNavBar {
     }
 
     private static int findId(Activity activity, String name) {
-        Resources res = activity.getResources();
-        int id = res.getIdentifier(name, "id", "com.instagram.android");
-        if (id == 0) id = res.getIdentifier(name, "id", activity.getPackageName());
+        return findId((android.content.Context) activity, name);
+    }
+
+    static int findId(android.content.Context context, String name) {
+        if (context == null) return 0;
+        Resources res = context.getResources();
+        int id = res.getIdentifier(name, "id", context.getPackageName());
+        if (id == 0) id = res.getIdentifier(name, "id", "com.instagram.android");
         return id;
     }
 }

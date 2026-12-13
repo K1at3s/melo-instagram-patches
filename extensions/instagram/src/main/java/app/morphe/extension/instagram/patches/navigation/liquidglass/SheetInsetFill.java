@@ -24,7 +24,6 @@ import java.lang.ref.WeakReference;
  * Drawn in the window's overlay, over everything of Instagram's, only below the sheets' area.
  */
 final class SheetInsetFill extends Drawable {
-    private static final String PKG = "com.instagram.android";
     /** Taller than any rounded top corner, so the copied background is flat in the strip. */
     private static final int FLAT_PAD = 400;
 
@@ -40,7 +39,7 @@ final class SheetInsetFill extends Drawable {
 
     SheetInsetFill(View root) {
         this.root = root;
-        contentId = root.getResources().getIdentifier("bottom_sheet_content_container", "id", PKG);
+        contentId = LiquidGlassNavBar.findId(root.getContext(), "bottom_sheet_content_container");
     }
 
     /** Once a frame. {@code on}: the page under the sheets runs on behind the bar. */

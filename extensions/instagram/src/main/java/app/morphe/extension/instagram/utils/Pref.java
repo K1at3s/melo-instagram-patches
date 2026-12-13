@@ -574,12 +574,57 @@ public class Pref {
         return SharedPref.getBooleanPref(Settings.REEL_SEEK_BAR) && SettingsStatus.reelSeekBar;
     }
 
+    public static boolean swipeChatMedia() {
+        return Utils.getContext() != null && SharedPref.getBooleanPref(Settings.SWIPE_CHAT_MEDIA) && SettingsStatus.chatMediaWalk;
+    }
+
+    public static boolean swipeChatReels() {
+        return Utils.getContext() != null && SharedPref.getBooleanPref(Settings.SWIPE_CHAT_REELS) && SettingsStatus.chatReels;
+    }
+
+    public static boolean stopAfterChatReels() {
+        return Utils.getContext() != null && SharedPref.getBooleanPref(Settings.STOP_AFTER_CHAT_REELS) && SettingsStatus.chatReels;
+    }
+
+    public static boolean onlyReceivedChatReels() {
+        return Utils.getContext() != null && SharedPref.getBooleanPref(Settings.ONLY_RECEIVED_CHAT_REELS) && SettingsStatus.chatReels;
+    }
+
+    public static boolean messagesAfterChatReels() {
+        return Utils.getContext() != null && SharedPref.getBooleanPref(Settings.MESSAGES_AFTER_CHAT_REELS) && SettingsStatus.chatReels;
+    }
+
+    public static boolean blockChatReels() {
+        return Utils.getContext() != null && SharedPref.getBooleanPref(Settings.BLOCK_CHAT_REELS) && SettingsStatus.chatReels;
+    }
+
     public static boolean reelSeekBarThumb() {
         return SharedPref.getBooleanPref(Settings.REEL_SEEK_BAR_THUMB) && SettingsStatus.reelSeekBar;
     }
 
     public static boolean reelSeekBarPhotos() {
         return SharedPref.getBooleanPref(Settings.REEL_SEEK_BAR_PHOTOS) && SettingsStatus.reelSeekBar;
+    }
+
+    public static int reelSeekBarOffsetDp() {
+        if (!reelSeekBar()) return 0;
+        return parseIntClamped(SharedPref.getStringPref(Settings.REEL_SEEK_BAR_OFFSET_DP), 0, 0, 8);
+    }
+
+    public static int reelSeekBarTouchHeightDp() {
+        if (!reelSeekBar()) return 0;
+        int raw = parseIntClamped(SharedPref.getStringPref(Settings.REEL_SEEK_BAR_TOUCH_HEIGHT), 0, 0, 120);
+        return raw <= 0 ? 0 : Math.max(24, raw);
+    }
+
+    private static int parseIntClamped(String raw, int fallback, int min, int max) {
+        if (raw == null || raw.isEmpty()) return fallback;
+        try {
+            int parsed = Integer.parseInt(raw.trim());
+            return Math.max(min, Math.min(max, parsed));
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
     }
 
     public static boolean commentSaveMediaButton() {

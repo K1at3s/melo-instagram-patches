@@ -438,4 +438,28 @@
         <item>75</item>
         <item>100</item>
     </string-array>
+
+    <string-array name="piko_array_reel_seek_bar_offset">
+        <item>0 dp (Default)</item>
+        <item>+4 dp</item>
+        <item>+8 dp</item>
+    </string-array>
+    <string-array name="piko_array_reel_seek_bar_offset_val">
+        <item>0</item>
+        <item>4</item>
+        <item>8</item>
+    </string-array>
+
+    <string-array name="piko_array_reel_seek_bar_touch_height">
+        <item>Default (~40 dp)</item>
+        <item>56 dp (Medium)</item>
+        <item>72 dp (Tall)</item>
+        <item>88 dp (Extra tall)</item>
+    </string-array>
+    <string-array name="piko_array_reel_seek_bar_touch_height_val">
+        <item>0</item>
+        <item>56</item>
+        <item>72</item>
+        <item>88</item>
+    </string-array>
 </resources>

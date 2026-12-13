@@ -43,6 +43,7 @@ import java.util.Objects;
 import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 
+import app.morphe.extension.instagram.utils.Pref;
 import app.morphe.extension.shared.Logger;
 
 /**
@@ -131,8 +132,10 @@ final class ReelTimeLabel {
         public void onViewDetachedFromWindow(View view) {
             try {
                 unwatch();
-                updateThumb((SeekBar) view, (State) label.getTag(), false);
-                hide((SeekBar) view, label);
+                SeekBar bar = (SeekBar) view;
+                applyVerticalOffset(bar, false);
+                updateThumb(bar, (State) label.getTag(), false);
+                hide(bar, label);
             } catch (Throwable failure) {
                 Logger.printException(() -> "ReelTimeLabel detach failure", failure);
                 hideAfterFailure(label);
@@ -146,8 +149,10 @@ final class ReelTimeLabel {
                 SeekBar bar = barOf(label);
                 if (bar != null) {
                     State state = (State) label.getTag();
+                    boolean ordinary = ordinaryReel(bar);
+                    applyVerticalOffset(bar, ordinary && (on.getAsBoolean() || ReelSeekBar.photoShown(reelOf(bar))));
                     updateThumb(bar, state, ReelSeekBar.thumbOn()
-                            && ordinaryReel(bar) && bar.getMax() > 0 && bar.isAttachedToWindow());
+                            && ordinary && bar.getMax() > 0 && bar.isAttachedToWindow());
                     follow(bar, label);
                     int moved = movedBy(bar);
                     if (moved != state.moved) {
@@ -239,12 +244,14 @@ final class ReelTimeLabel {
             label = tracker == null ? null : tracker.label;
             ViewParent parent = bar.getParent();
             if (!(parent instanceof ViewGroup) || !ordinaryReel(bar)) {
+                applyVerticalOffset(bar, false);
                 if (label != null) remove(bar, label);
                 ease(bar, false);
                 return;
             }
             int max = bar.getMax();
             boolean labelOn = on.getAsBoolean() || ReelSeekBar.photoShown(reelOf(bar));
+            applyVerticalOffset(bar, labelOn && max > 0);
             boolean thumbOn = ReelSeekBar.thumbOn() && max > 0 && bar.isAttachedToWindow();
             if (tracker == null && thumbOn) tracker = track(bar, on);
             if (tracker != null) {
@@ -662,7 +669,7 @@ final class ReelTimeLabel {
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         int needed = label.getMeasuredHeight() + Math.round(GAP_DP * bar.getResources().getDisplayMetrics().density);
         int left = bar.getLeft();
-        int top = bar.getTop();
+        int top = bar.getTop() + Math.round(bar.getTranslationY());
         ViewGroup view = parent;
         for (int i = 0; i < HOST_REACH; i++) {
             int room = top + bar.getPaddingTop() - view.getScrollY();
@@ -680,7 +687,7 @@ final class ReelTimeLabel {
     }
 
     private static int movedBy(SeekBar bar) {
-        int moved = 0;
+        int moved = Math.round(bar.getTranslationY());
         ViewParent parent = bar.getParent();
         for (int i = 0; i < HOST_REACH && parent instanceof View; i++) {
             View view = (View) parent;
@@ -688,6 +695,24 @@ final class ReelTimeLabel {
             parent = view.getParent();
         }
         return moved;
+    }
+
+    static void applyVerticalOffset(SeekBar bar, boolean active) {
+        if (bar == null) return;
+        int offsetDp = active ? Pref.reelSeekBarOffsetDp() : 0;
+        float shiftPx = offsetDp == 0 ? 0f : -offsetDp * bar.getResources().getDisplayMetrics().density;
+        if (shiftPx != 0f) unclipAncestors(bar, 2);
+        if (bar.getTranslationY() != shiftPx) bar.setTranslationY(shiftPx);
+    }
+
+    private static void unclipAncestors(View view, int depth) {
+        ViewParent parent = view.getParent();
+        for (int i = 0; i < depth && parent instanceof ViewGroup; i++) {
+            ViewGroup group = (ViewGroup) parent;
+            if (group.getClipChildren()) group.setClipChildren(false);
+            if (group.getClipToPadding()) group.setClipToPadding(false);
+            parent = group.getParent();
+        }
     }
 
     private static void attach(Host host, TextView label, State state) {
@@ -757,8 +782,12 @@ final class ReelTimeLabel {
                 params.gravity = Gravity.BOTTOM | Gravity.END;
                 label.setLayoutParams(params);
             }
+            if (label.getTranslationY() != bar.getTranslationY()) {
+                label.setTranslationY(bar.getTranslationY());
+            }
             return;
         }
+        if (label.getTranslationY() != 0f) label.setTranslationY(0f);
         ViewGroup.LayoutParams params = label.getLayoutParams();
         if (params != null && params.width != state.width) {
             params.width = state.width;

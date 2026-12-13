@@ -76,8 +76,16 @@ public class Settings {
     public static final BooleanSetting HIDE_REELS_FOLLOW_BUTTON = new BooleanSetting("hide_reels_follow_button", false, NOT_REQUIRED);
     public static final BooleanSetting HIDE_REELS_COMMENT_BAR = new BooleanSetting("hide_reels_comment_bar", false, NOT_REQUIRED);
     public static final BooleanSetting REEL_SEEK_BAR = new BooleanSetting("reel_seek_bar", false, NOT_REQUIRED);
+    public static final BooleanSetting SWIPE_CHAT_MEDIA = new BooleanSetting("swipe_chat_media", false, NOT_REQUIRED);
+    public static final BooleanSetting SWIPE_CHAT_REELS = new BooleanSetting("swipe_chat_reels", false, NOT_REQUIRED);
+    public static final BooleanSetting STOP_AFTER_CHAT_REELS = new BooleanSetting("stop_after_chat_reels", false, NOT_REQUIRED);
+    public static final BooleanSetting ONLY_RECEIVED_CHAT_REELS = new BooleanSetting("only_received_chat_reels", false, NOT_REQUIRED);
+    public static final BooleanSetting MESSAGES_AFTER_CHAT_REELS = new BooleanSetting("messages_after_chat_reels", false, NOT_REQUIRED);
+    public static final BooleanSetting BLOCK_CHAT_REELS = new BooleanSetting("block_chat_reels", false, NOT_REQUIRED);
     public static final BooleanSetting REEL_SEEK_BAR_THUMB = new BooleanSetting("reel_seek_bar_thumb", false, NOT_REQUIRED);
     public static final BooleanSetting REEL_SEEK_BAR_PHOTOS = new BooleanSetting("reel_seek_bar_photos", false, NOT_REQUIRED);
+    public static final StringSetting REEL_SEEK_BAR_OFFSET_DP = new StringSetting("reel_seek_bar_offset_dp", "0", NOT_REQUIRED);
+    public static final StringSetting REEL_SEEK_BAR_TOUCH_HEIGHT = new StringSetting("reel_seek_bar_touch_height", "0", NOT_REQUIRED);
     public static final BooleanSetting IMPROVE_IMAGE_VIEWING = new BooleanSetting("improve_image_viewing", false, REQUIRED);
     public static final BooleanSetting RESUME_REELS_AFTER_SCROLLING = new BooleanSetting("resume_reels_after_scrolling", false, NOT_REQUIRED);
     public static final BooleanSetting FIND_REEL_ORIGIN = new BooleanSetting("find_reel_origin", false, NOT_REQUIRED);
@@ -109,7 +117,7 @@ public class Settings {
     public static final BooleanSetting GLASS_HEADER_BUTTONS = new BooleanSetting("liquid_glass_header_buttons", true, REQUIRED);
     public static final BooleanSetting GLASS_WHITE_HEADER_TITLE = new BooleanSetting("liquid_glass_white_header_title", false, NOT_REQUIRED);
     public static final BooleanSetting GLASS_REELS_BLUR = new BooleanSetting("liquid_glass_reels_blur", true, REQUIRED);
-    public static final BooleanSetting GLASS_REELS_FULL_SCREEN = new BooleanSetting("liquid_glass_reels_full_screen", true, NOT_REQUIRED);
+    public static final BooleanSetting GLASS_REELS_FULL_SCREEN = new BooleanSetting("liquid_glass_reels_full_screen", false, NOT_REQUIRED);
     public static final BooleanSetting GLASS_REELS_CLEAR_GLASS = new BooleanSetting("liquid_glass_reels_clear_glass", true, NOT_REQUIRED);
     public static final BooleanSetting GLASS_SOLID_REELS = new BooleanSetting("liquid_glass_solid_reels", false, REQUIRED);
     public static final BooleanSetting GLASS_SHARE_MENU = new BooleanSetting("liquid_glass_share_menu", true, NOT_REQUIRED);

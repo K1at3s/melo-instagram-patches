@@ -156,6 +156,10 @@
     <string name="piko_reel_seek_bar_thumb_desc">Shows a circular thumb handle on the Reels seek bar</string>
     <string name="piko_reel_seek_bar_photos">Seek bar on photo Reels with music</string>
     <string name="piko_reel_seek_bar_photos_desc">Also keeps a seek bar on photo and carousel Reels that play with audio</string>
+    <string name="piko_reel_seek_bar_offset">Seekbar vertical position</string>
+    <string name="piko_reel_seek_bar_offset_desc">Raises the Reels seekbar and timestamp above the bottom bar (0 dp to +8 dp)</string>
+    <string name="piko_reel_seek_bar_touch_height">Seekbar touch area height</string>
+    <string name="piko_reel_seek_bar_touch_height_desc">Expands how tall the draggable seek area is above the bottom bar</string>
     <string name="piko_find_reel_origin">Find the reel you came from</string>
     <string name="piko_find_reel_origin_desc">When opening a creator\'s profile from a reel, their Reels tab (or posts grid for photo reels) scrolls to that reel and highlights it</string>
     <string name="piko_find_reel_origin_on_tap">Wait for a tap to find it</string>
@@ -192,6 +196,7 @@
     <string name="piko_glass_cat_behavior">Behavior</string>
     <string name="piko_glass_cat_effects">Header, Reels &amp; sheets</string>
     <string name="piko_glass_cat_look">Glass look &amp; shape</string>
+    <string name="piko_glass_cat_seekbar">Reels seekbar placement</string>
     <string name="piko_glass_solid">Solid pill mode</string>
     <string name="piko_glass_solid_desc">Uses a plain opaque pill with no blur or refraction. Lighter on older devices</string>
     <string name="piko_glass_style">Refractive droplet style</string>
@@ -214,8 +219,8 @@
     <string name="piko_glass_header_buttons_desc">Adds refracting glass circles behind Home and Explore header icon buttons</string>
     <string name="piko_glass_white_header_title">White header title</string>
     <string name="piko_glass_white_header_title_desc">Keeps the Home header title crisp white while posts scroll behind it</string>
-    <string name="piko_glass_reels_blur">Blur under Reels</string>
-    <string name="piko_glass_reels_blur_desc">Lets reels run behind the pill with a frosted bottom strip and lifts captions and seekbar cleanly above it</string>
+    <string name="piko_glass_reels_blur">Reels ambient light</string>
+    <string name="piko_glass_reels_blur_desc">Samples a thin lower strip of each Reel to cast a soft ambient glow under the pill navbar while keeping native Reels layout and controls untouched</string>
     <string name="piko_glass_reels_full_screen">Full screen Reels</string>
     <string name="piko_glass_reels_full_screen_desc">Extends portrait Reels behind the status bar</string>
     <string name="piko_glass_reels_clear_glass">Clearer glass on Reels</string>
@@ -876,4 +881,18 @@
     <string name="piko_rec_flag_80122_1_desc" formatted="false">"Set this to 100 for the highest webp quality when instagram creates a temporary copy of a gallery photo for a direct message. this setting only applies when igd_webp_device_gallery is enabled."</string>
     <string name="piko_rec_flag_55416_1_name" formatted="false">"Heic uploads compression"</string>
     <string name="piko_rec_flag_55416_1_desc" formatted="false">"Set this to 100 for highest quality of regular heic uploads."</string>
+    <string name="piko_swipe_chat_media">Swipe through a chat\'s photos and posts</string>
+    <string name="piko_swipe_chat_media_desc">Swipe up and down through a chat\'s photos, videos, and shared posts in the order they were sent.</string>
+    <string name="piko_swipe_chat_reels">Swipe through a chat\'s reels</string>
+    <string name="piko_swipe_chat_reels_desc">Swipe up from a reel shared in a chat to continue through the other reels in that chat, with working replies and reactions.</string>
+    <string name="piko_stop_after_chat_reels">Stop after a chat\'s reels</string>
+    <string name="piko_stop_after_chat_reels_desc">Do not load suggested reels after the last reel in a chat; swiping past the last reel returns to the chat.</string>
+    <string name="piko_only_received_chat_reels">Only received reels</string>
+    <string name="piko_only_received_chat_reels_desc">Skip reels you sent when swiping through a chat\'s reels, while still keeping the reel you tapped.</string>
+    <string name="piko_messages_after_chat_reels">Show banner for messages after reel</string>
+    <string name="piko_messages_after_chat_reels_desc">Show a tap-to-jump banner when the other person sent a message right after the reel you are viewing.</string>
+    <string name="piko_block_chat_reels">Block opening reels from chats</string>
+    <string name="piko_block_chat_reels_desc">Keep reels shared inside chats closed when tapped.</string>
+    <string name="piko_chat_reels_new_message_banner">New message after this reel</string>
+    <string name="piko_chat_reels_blocked_toast">Reels from chats are off</string>
 </resources>

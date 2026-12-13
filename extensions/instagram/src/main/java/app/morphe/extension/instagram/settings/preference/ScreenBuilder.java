@@ -175,41 +175,12 @@ public class ScreenBuilder {
         ));
         addPreference(effects, helper.availableWhen(
                 helper.switchPreference(
-                        str("piko_glass_reels_blur"),
-                        str("piko_glass_reels_blur_desc"),
-                        Settings.GLASS_REELS_BLUR
-                ),
-                () -> SharedPref.getBooleanPref(Settings.GLASS_EFFECTS)
-                        && !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
-        ));
-        addPreference(effects, helper.availableWhen(
-                helper.switchPreference(
-                        str("piko_glass_reels_full_screen"),
-                        str("piko_glass_reels_full_screen_desc"),
-                        Settings.GLASS_REELS_FULL_SCREEN
-                ),
-                () -> SharedPref.getBooleanPref(Settings.GLASS_EFFECTS)
-                        && !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
-                        && SharedPref.getBooleanPref(Settings.GLASS_REELS_BLUR)
-        ));
-        addPreference(effects, helper.availableWhen(
-                helper.switchPreference(
                         str("piko_glass_reels_clear_glass"),
                         str("piko_glass_reels_clear_glass_desc"),
                         Settings.GLASS_REELS_CLEAR_GLASS
                 ),
                 () -> SharedPref.getBooleanPref(Settings.GLASS_EFFECTS)
                         && !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
-                        && SharedPref.getBooleanPref(Settings.GLASS_REELS_BLUR)
-        ));
-        addPreference(effects, helper.availableWhen(
-                helper.switchPreference(
-                        str("piko_glass_solid_reels"),
-                        str("piko_glass_solid_reels_desc"),
-                        Settings.GLASS_SOLID_REELS
-                ),
-                () -> SharedPref.getBooleanPref(Settings.GLASS_SOLID)
-                        && SharedPref.getBooleanPref(Settings.GLASS_EXTEND_CONTENT)
         ));
         addPreference(effects, helper.availableWhen(
                 helper.switchPreference(
@@ -299,6 +270,20 @@ public class ScreenBuilder {
                 str("piko_glass_roundness_desc"),
                 Settings.GLASS_ROUNDNESS
         ));
+
+        if (SettingsStatus.reelSeekBar) {
+            PreferenceCategory seekbar = addCategory(str("piko_glass_cat_seekbar"));
+            addPreference(seekbar, helper.listPreference(
+                    str("piko_reel_seek_bar_offset"),
+                    str("piko_reel_seek_bar_offset_desc"),
+                    Settings.REEL_SEEK_BAR_OFFSET_DP
+            ));
+            addPreference(seekbar, helper.listPreference(
+                    str("piko_reel_seek_bar_touch_height"),
+                    str("piko_reel_seek_bar_touch_height_desc"),
+                    Settings.REEL_SEEK_BAR_TOUCH_HEIGHT
+            ));
+        }
     }
 
     public void buildFragmentForSearch(String fragmentName, List<Flag> flags) {
@@ -608,6 +593,63 @@ public class ScreenBuilder {
                             str("piko_view_deleted_messages"),
                             "",
                             "view_deleted_messages"
+                    )
+            );
+        }
+
+        if (SettingsStatus.chatMediaWalk) {
+            addPreference(
+                    helper.switchPreference(
+                            str("piko_swipe_chat_media"),
+                            str("piko_swipe_chat_media_desc"),
+                            Settings.SWIPE_CHAT_MEDIA
+                    )
+            );
+        }
+
+        if (SettingsStatus.chatReels) {
+            addPreference(
+                    helper.switchPreference(
+                            str("piko_swipe_chat_reels"),
+                            str("piko_swipe_chat_reels_desc"),
+                            Settings.SWIPE_CHAT_REELS
+                    )
+            );
+            addPreference(
+                    helper.availableWhen(
+                            helper.switchPreference(
+                                    str("piko_stop_after_chat_reels"),
+                                    str("piko_stop_after_chat_reels_desc"),
+                                    Settings.STOP_AFTER_CHAT_REELS
+                            ),
+                            () -> SharedPref.getBooleanPref(Settings.SWIPE_CHAT_REELS)
+                    )
+            );
+            addPreference(
+                    helper.availableWhen(
+                            helper.switchPreference(
+                                    str("piko_only_received_chat_reels"),
+                                    str("piko_only_received_chat_reels_desc"),
+                                    Settings.ONLY_RECEIVED_CHAT_REELS
+                            ),
+                            () -> SharedPref.getBooleanPref(Settings.SWIPE_CHAT_REELS)
+                    )
+            );
+            addPreference(
+                    helper.availableWhen(
+                            helper.switchPreference(
+                                    str("piko_messages_after_chat_reels"),
+                                    str("piko_messages_after_chat_reels_desc"),
+                                    Settings.MESSAGES_AFTER_CHAT_REELS
+                            ),
+                            () -> SharedPref.getBooleanPref(Settings.SWIPE_CHAT_REELS)
+                    )
+            );
+            addPreference(
+                    helper.switchPreference(
+                            str("piko_block_chat_reels"),
+                            str("piko_block_chat_reels_desc"),
+                            Settings.BLOCK_CHAT_REELS
                     )
             );
         }

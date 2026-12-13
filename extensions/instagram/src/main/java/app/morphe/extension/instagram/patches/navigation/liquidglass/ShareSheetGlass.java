@@ -97,8 +97,8 @@ final class ShareSheetGlass {
         }
 
         private static int id(Resources res, String pkg, String name) {
-            int id = res.getIdentifier(name, "id", "com.instagram.android");
-            return id != 0 ? id : res.getIdentifier(name, "id", pkg);
+            int id = res.getIdentifier(name, "id", pkg);
+            return id != 0 ? id : res.getIdentifier(name, "id", "com.instagram.android");
         }
     }
 
@@ -560,6 +560,7 @@ final class ShareSheetGlass {
             int w = content.getWidth(), h = content.getHeight();
             long now = SystemClock.uptimeMillis();
             boolean moved = loc[0] != lastX || loc[1] != lastY || w != lastW || h != lastH;
+            if (Math.abs(h - lastH) > 4) commentNudges = 0;
             if (moved || now - refreshedAt >= REFRESH_MS) {
                 lastX = loc[0];
                 lastY = loc[1];
