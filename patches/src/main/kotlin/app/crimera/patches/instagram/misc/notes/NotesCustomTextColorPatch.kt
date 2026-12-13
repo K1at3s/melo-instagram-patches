@@ -22,6 +22,7 @@ import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.resource.ResourceType
@@ -29,10 +30,13 @@ import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.util.findInstructionIndicesReversed
 import app.morphe.util.indexOfFirstInstructionOrThrow
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -43,8 +47,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21t
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 private const val NOTES_EXTENSION_DESCRIPTOR = "$PATCHES_DESCRIPTOR/notes/NotesCustomColorPatch;"
+private const val EMPTY_NOTE_CONFIG_HELPER = "\$meloCreateEmptyNoteConfig"
 private const val NOTE_BUBBLE_VIEW_CLASS = "Lcom/instagram/direct/inbox/notes/ui/NoteBubbleView;"
 private const val NOTES_CREATION_BUBBLE_VIEW_CLASS =
     "Linstagram/features/direct/inbox/notes/creation/presentation/view/NotesCreationBubbleView;"
@@ -109,6 +115,7 @@ val notesCustomTextColorPatch = patch(
             "attachBubbleEditorColorPicker",
         )
         patchBubbleEditorComposePager(creationFragmentClass)
+        patchBubbleEditorApplyButton()
 
         // 5. Hook NotesCreationBubbleView live preview (both themed 4-arg & default reset 1-arg).
         patchCreationBubblePreview()
@@ -259,8 +266,10 @@ private fun patchCreationThemeConstruction(
     val secondaryReg = slots.secondarySlot?.let { ctorRegisterForSlot(ctorCall, it) }
 
     val nullThemeSkipJumpIdx = findNullThemeSkipJumpIndex(method, ctorCallIdx)
+    val configNullGuard = nullThemeSkipJumpIdx?.let { findConfigNullGuard(method, it) }
 
-    // Inject at the higher instruction index first so nullThemeSkipJumpIdx stays valid.
+    // Inject in strictly descending instruction order (ctorCallIdx > nullThemeSkipJumpIdx >
+    // configNullGuard.ifEqzIdx) so earlier instruction indices stay valid.
     val hexOverrideSmali = buildString {
         appendLine("invoke-static/range {v$bgReg .. v$bgReg}, $NOTES_EXTENSION_DESCRIPTOR->overrideBubbleColorHex(Ljava/lang/String;)Ljava/lang/String;")
         appendLine("move-result-object v$bgReg")
@@ -288,6 +297,116 @@ private fun patchCreationThemeConstruction(
             ExternalLabel("bypass_null_theme_skip", continueTarget),
         )
     }
+
+    if (configNullGuard != null) {
+        addEmptyNoteConfigHelper(method.definingClass, configNullGuard.configClass)
+        val guardInst = method.getInstruction(configNullGuard.ifEqzIdx)
+        val cfgReg = configNullGuard.configReg
+        method.addInstructions(
+            configNullGuard.ifEqzIdx,
+            """
+                if-nez v$cfgReg, :melo_has_config
+                invoke-static {}, $NOTES_EXTENSION_DESCRIPTOR->hasActiveCustomColor()Z
+                move-result v$cfgReg
+                if-eqz v$cfgReg, :melo_no_custom_config
+                invoke-static {}, ${method.definingClass}->$EMPTY_NOTE_CONFIG_HELPER()${configNullGuard.configClass}
+                move-result-object v$cfgReg
+                goto :melo_has_config
+                :melo_no_custom_config
+                const/4 v$cfgReg, 0x0
+            """.trimIndent(),
+            ExternalLabel("melo_has_config", guardInst),
+        )
+    }
+}
+
+private data class ConfigNullGuard(
+    val ifEqzIdx: Int,
+    val configReg: Int,
+    val configClass: String,
+)
+
+private fun findConfigNullGuard(method: MutableMethod, nullThemeSkipJumpIdx: Int): ConfigNullGuard? {
+    val insns = method.implementation?.instructions ?: return null
+    val configClass = (nullThemeSkipJumpIdx - 1 downTo maxOf(0, nullThemeSkipJumpIdx - 12))
+        .firstNotNullOfOrNull { idx ->
+            val inst = insns[idx]
+            if (inst.opcode == Opcode.IGET_OBJECT && inst is TwoRegisterInstruction) {
+                (inst as? ReferenceInstruction)?.reference?.let { it as? FieldReference }?.definingClass
+            } else {
+                null
+            }
+        } ?: return null
+
+    for (i in nullThemeSkipJumpIdx - 1 downTo 0) {
+        val inst = insns[i]
+        if (inst.opcode != Opcode.IGET_OBJECT || inst !is TwoRegisterInstruction) continue
+        val ref = (inst as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+        if (ref.type != configClass) continue
+        val next = insns.getOrNull(i + 1) as? Instruction21t ?: continue
+        if (next.opcode == Opcode.IF_EQZ && next.registerA == inst.registerA) {
+            return ConfigNullGuard(
+                ifEqzIdx = i + 1,
+                configReg = inst.registerA,
+                configClass = configClass,
+            )
+        }
+    }
+    return null
+}
+
+private fun addEmptyNoteConfigHelper(ownerClass: String, configClass: String) {
+    val owner = mutableClassDefBy(ownerClass)
+    if (owner.methods.any { it.name == EMPTY_NOTE_CONFIG_HELPER }) {
+        return
+    }
+    val configDef = classDefBy(configClass)
+    val ctor = configDef.directMethods
+        .filter { it.name == "<init>" }
+        .maxByOrNull { it.parameterTypes.size }
+        ?: throw PatchException("No constructor found on $configClass")
+
+    val paramTypes = ctor.parameterTypes.map { it.toString() }
+    val argRegs = paramTypes.sumOf { if (it == "J" || it == "D") 2 else 1 }
+    val totalRegs = 1 + argRegs
+    if (totalRegs > 16) {
+        throw PatchException("$configClass.<init> requires $totalRegs registers, exceeds 4-bit helper limit")
+    }
+
+    val body = buildString {
+        appendLine("new-instance v0, $configClass")
+        var reg = 1
+        for (p in paramTypes) {
+            if (p == "J" || p == "D") {
+                appendLine("const-wide/16 v$reg, 0x0")
+                reg += 2
+            } else {
+                appendLine("const/4 v$reg, 0x0")
+                reg += 1
+            }
+        }
+        val paramDesc = paramTypes.joinToString("")
+        if (argRegs == 0) {
+            appendLine("invoke-direct {v0}, $configClass-><init>()V")
+        } else {
+            appendLine("invoke-direct/range {v0 .. v$argRegs}, $configClass-><init>($paramDesc)V")
+        }
+        appendLine("return-object v0")
+    }.trim()
+
+    val helper = ImmutableMethod(
+        ownerClass,
+        EMPTY_NOTE_CONFIG_HELPER,
+        emptyList(),
+        configClass,
+        AccessFlags.PRIVATE.value or AccessFlags.STATIC.value or AccessFlags.SYNTHETIC.value,
+        emptySet(),
+        emptySet(),
+        MutableMethodImplementation(totalRegs),
+    ).toMutable().apply {
+        addInstructions(0, body)
+    }
+    owner.methods.add(helper)
 }
 
 private fun findNullThemeSkipJumpIndex(method: MutableMethod, ctorCallIdx: Int): Int? {
@@ -605,6 +724,37 @@ private fun patchCreationBubblePreview() {
             "invoke-static/range {p0 .. p0}, $NOTES_EXTENSION_DESCRIPTOR->onAfterDefaultCreationBubbleBind(Landroid/view/View;)V",
         )
     }
+
+}
+
+// 4d. Keep bubble_editor_apply_button & bubble_editor_clear_button enabled when custom Note
+// colors are chosen without an Instagram built-in preset (both StateFlow emit branches
+// converge right before setEmojiCtaClickListener).
+private fun patchBubbleEditorApplyButton() {
+    val emitMethod = Fingerprint(
+        returnType = "Ljava/lang/Object;",
+        filters = listOf(
+            literal(0.6f),
+            methodCall(
+                definingClass = NOTES_CREATION_BUBBLE_VIEW_CLASS,
+                name = "setEmojiCtaClickListener",
+            ),
+        ),
+    ).method
+
+    val insns = emitMethod.implementation?.instructions
+        ?: throw PatchException("Bubble Editor emit method has no instructions")
+    val ctaIdx = insns.indexOfFirst { inst ->
+        val ref = (inst as? ReferenceInstruction)?.reference as? MethodReference
+        ref?.definingClass == NOTES_CREATION_BUBBLE_VIEW_CLASS && ref.name == "setEmojiCtaClickListener"
+    }
+    if (ctaIdx < 0) {
+        throw PatchException("Failed to locate setEmojiCtaClickListener in ${emitMethod.definingClass}.${emitMethod.name}")
+    }
+    emitMethod.addInstructions(
+        ctaIdx,
+        "invoke-static {}, $NOTES_EXTENSION_DESCRIPTOR->syncBubbleEditorButtonsFromEmit()V",
+    )
 }
 
 private fun patchNoteBubbleRendering(

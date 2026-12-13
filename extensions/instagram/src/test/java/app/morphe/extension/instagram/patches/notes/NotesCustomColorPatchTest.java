@@ -13,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Application;
 import android.graphics.Color;
+import android.view.View;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -142,5 +143,43 @@ public class NotesCustomColorPatchTest {
         Pref.setNotesCustomTextColorEnabled(true);
         assertFalse(NotesCustomColorPatch.onBubbleEditorSwatchClick(null, 0xFF111111));
         assertFalse(Pref.notesCustomTextColorEnabled());
+    }
+
+    @Test
+    public void customColorWithoutIgPresetEnablesApplyAndClearAndRestoresOnReset() {
+        Application app = RuntimeEnvironment.getApplication();
+        View applyBtn = new View(app);
+        View clearBtn = new View(app);
+
+        // 1. IG's StateFlow emit disables Apply (alpha=0.6f) and Clear when gtq.A01 == null.
+        applyBtn.setEnabled(false);
+        applyBtn.setAlpha(0.6f);
+        clearBtn.setEnabled(false);
+        NotesCustomColorPatch.syncBubbleEditorButtons(applyBtn, clearBtn, true);
+        assertFalse(applyBtn.isEnabled());
+        assertFalse(clearBtn.isEnabled());
+
+        // 2. User sets custom Note text color via dialog OK -> Apply & Clear become enabled/opaque.
+        Pref.setNotesCustomTextColorEnabled(true);
+        NotesCustomColorPatch.syncBubbleEditorButtons(applyBtn, clearBtn, false);
+        assertTrue(applyBtn.isEnabled());
+        assertEquals(1f, applyBtn.getAlpha(), 0.001f);
+        assertTrue(clearBtn.isEnabled());
+
+        // 3. Subsequent IG emit with gtq.A01 == null tries to disable again -> hook re-enables them.
+        applyBtn.setEnabled(false);
+        applyBtn.setAlpha(0.6f);
+        clearBtn.setEnabled(false);
+        NotesCustomColorPatch.syncBubbleEditorButtons(applyBtn, clearBtn, true);
+        assertTrue(applyBtn.isEnabled());
+        assertEquals(1f, applyBtn.getAlpha(), 0.001f);
+        assertTrue(clearBtn.isEnabled());
+
+        // 4. User clears custom color without IG preset -> Apply returns to disabled/dimmed & Clear disabled.
+        Pref.setNotesCustomTextColorEnabled(false);
+        NotesCustomColorPatch.syncBubbleEditorButtons(applyBtn, clearBtn, false);
+        assertFalse(applyBtn.isEnabled());
+        assertEquals(0.6f, applyBtn.getAlpha(), 0.001f);
+        assertFalse(clearBtn.isEnabled());
     }
 }

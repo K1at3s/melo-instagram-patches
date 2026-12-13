@@ -64,6 +64,9 @@ import static app.morphe.extension.instagram.utils.IgStr.str;
 public final class NotesCustomColorPatch {
 
     private static final int TAG_BUTTON_ATTACHED = 0x5E104E01;
+    private static final int TAG_NO_IG_PRESET_CLEAR = 0x5E104E02;
+    private static final int TAG_NO_IG_PRESET_APPLY = 0x5E104E03;
+    private static final float DISABLED_BUTTON_ALPHA = 0.6f;
     static final int SENTINEL_TEXT_COLOR = 0x014D4501;
     static final int SENTINEL_BUBBLE_COLOR = 0x014D4502;
     private static final int COMPOSE_TILE_DP = 31;
@@ -288,6 +291,7 @@ public final class NotesCustomColorPatch {
             Pref.setNotesCustomTextColorEnabled(false);
             Pref.setNotesCustomBubbleColorEnabled(false);
             refreshBubbleEditorTiles();
+            syncBubbleEditorButtonsAfterToggle();
         }
         return false;
     }
@@ -298,11 +302,15 @@ public final class NotesCustomColorPatch {
         }
         activeComposeViewRef = new WeakReference<>(composeView);
         if (Boolean.TRUE.equals(composeView.getTag(TAG_BUTTON_ATTACHED))) {
+            if (hasActiveCustomColor()) {
+                syncBubbleEditorButtonsAfterToggle();
+            }
             return;
         }
         composeView.setTag(TAG_BUTTON_ATTACHED, Boolean.TRUE);
         if (composeView.getParent() instanceof ViewGroup) {
             hookBubbleEditorClearButton((ViewGroup) composeView.getParent());
+            syncBubbleEditorButtonsAfterToggle();
             return;
         }
         composeView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
@@ -312,6 +320,7 @@ public final class NotesCustomColorPatch {
                 if (v.getParent() instanceof ViewGroup) {
                     hookBubbleEditorClearButton((ViewGroup) v.getParent());
                 }
+                syncBubbleEditorButtonsAfterToggle();
             }
 
             @Override
@@ -353,10 +362,100 @@ public final class NotesCustomColorPatch {
                     Pref.setNotesCustomBubbleColorEnabled(false);
                     resetAndReapplyCreationBubble(activeCreationBubbleRef.get(), true, true);
                     refreshBubbleEditorTiles();
+                    v.post(NotesCustomColorPatch::syncBubbleEditorButtonsAfterToggle);
                 }
             }
             return false;
         });
+    }
+
+    /**
+     * Runs at the end of Bubble Editor's StateFlow {@code emit} so custom Note colors keep
+     * {@code bubble_editor_apply_button} and {@code bubble_editor_clear_button} enabled even when
+     * no built-in Instagram preset is selected.
+     */
+    public static void syncBubbleEditorButtonsFromEmit() {
+        if (!Pref.enableNotesCustomTextColor()) {
+            return;
+        }
+        View anchor = resolveEditorAnchorView();
+        if (anchor == null) {
+            return;
+        }
+        syncBubbleEditorButtons(anchor, true);
+    }
+
+    static void syncBubbleEditorButtonsAfterToggle() {
+        View anchor = resolveEditorAnchorView();
+        if (anchor == null) {
+            return;
+        }
+        syncBubbleEditorButtons(anchor, false);
+    }
+
+    private static View resolveEditorAnchorView() {
+        View composeView = activeComposeViewRef.get();
+        if (composeView != null) {
+            return composeView;
+        }
+        return activeCreationBubbleRef.get();
+    }
+
+    private static View findBubbleEditorView(View anchor, String idName) {
+        int id = ResourceUtils.getIdentifier(ResourceType.ID, idName);
+        if (id == 0) {
+            return null;
+        }
+        for (View cur = anchor; cur != null;
+             cur = (cur.getParent() instanceof View) ? (View) cur.getParent() : null) {
+            View found = cur.findViewById(id);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    private static void syncBubbleEditorButtons(View anchor, boolean fromEmit) {
+        View applyBtn = findBubbleEditorView(anchor, "bubble_editor_apply_button");
+        View clearBtn = findBubbleEditorView(anchor, "bubble_editor_clear_button");
+        syncBubbleEditorButtons(applyBtn, clearBtn, fromEmit);
+    }
+
+    static void syncBubbleEditorButtons(View applyBtn, View clearBtn, boolean fromEmit) {
+        if (applyBtn != null && (fromEmit || applyBtn.getTag(TAG_NO_IG_PRESET_APPLY) == null)) {
+            applyBtn.setTag(TAG_NO_IG_PRESET_APPLY, !applyBtn.isEnabled());
+        }
+        if (clearBtn != null && (fromEmit || clearBtn.getTag(TAG_NO_IG_PRESET_CLEAR) == null)) {
+            clearBtn.setTag(TAG_NO_IG_PRESET_CLEAR, !clearBtn.isEnabled());
+        }
+        if (hasActiveCustomColor()) {
+            enableBubbleEditorButton(applyBtn);
+            enableBubbleEditorButton(clearBtn);
+        } else if (!fromEmit) {
+            restoreBubbleEditorButton(applyBtn, TAG_NO_IG_PRESET_APPLY, true);
+            restoreBubbleEditorButton(clearBtn, TAG_NO_IG_PRESET_CLEAR, false);
+        }
+    }
+
+    private static void enableBubbleEditorButton(View button) {
+        if (button == null) {
+            return;
+        }
+        if (button.getVisibility() != View.VISIBLE) {
+            button.setVisibility(View.VISIBLE);
+        }
+        button.setEnabled(true);
+        button.setAlpha(1f);
+    }
+
+    private static void restoreBubbleEditorButton(View button, int tagKey, boolean dimWhenDisabled) {
+        if (button != null && Boolean.TRUE.equals(button.getTag(tagKey))) {
+            button.setEnabled(false);
+            if (dimWhenDisabled) {
+                button.setAlpha(DISABLED_BUTTON_ALPHA);
+            }
+        }
     }
 
     private static void refreshBubbleEditorTiles() {
@@ -661,6 +760,7 @@ public final class NotesCustomColorPatch {
                     }
                     applyCreationBubbleCustomColors(activeCreationBubbleRef.get());
                     refreshBubbleEditorTiles();
+                    syncBubbleEditorButtonsAfterToggle();
                 })
                 .setNeutralButton(str("piko_reset"), (dialog, which) -> {
                     if (isTextColor) {
@@ -670,6 +770,7 @@ public final class NotesCustomColorPatch {
                     }
                     resetAndReapplyCreationBubble(activeCreationBubbleRef.get(), isTextColor, !isTextColor);
                     refreshBubbleEditorTiles();
+                    syncBubbleEditorButtonsAfterToggle();
                 })
                 .setNegativeButton(str("piko_cancel"), null)
                 .show();
