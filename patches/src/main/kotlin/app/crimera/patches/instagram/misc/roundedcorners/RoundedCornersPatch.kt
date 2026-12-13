@@ -7,6 +7,8 @@
 
 package app.crimera.patches.instagram.misc.roundedcorners
 
+import app.crimera.patches.instagram.entity.decoder.MEDIA_CLASS_NAME
+import app.crimera.patches.instagram.entity.decoder.decoderEntity
 import app.crimera.patches.instagram.misc.settings.settingsPatch
 import app.crimera.patches.instagram.utils.Constants.COMPATIBILITY_INSTAGRAM
 import app.crimera.patches.instagram.utils.enableSettings
@@ -51,7 +53,7 @@ val roundedCornersPatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_INSTAGRAM)
-        dependsOn(settingsPatch)
+        dependsOn(settingsPatch, decoderEntity)
         execute {
             val site = findRoundedSite()
             val buffer = findPagerBuffer()
@@ -82,9 +84,10 @@ internal class RoundedSite(val make: Method, val frame: FieldReference)
 
 private fun BytecodePatchContext.findRoundedSite(): RoundedSite {
     val candidates = mutableListOf<ClassDef>()
+    val mediaType = MEDIA_CLASS_NAME
     classDefForEach { classDef ->
         val types = classDef.instanceFields().map { it.type }
-        if (MEDIA_FRAME in types && MEDIA in types) candidates += classDef
+        if (MEDIA_FRAME in types && mediaType in types) candidates += classDef
     }
     val holders = candidates.filter { it.constructsGestureDetector() }
     val holder = holders.singleOrNull()

@@ -9,6 +9,7 @@ package app.crimera.patches.instagram.misc.reels
 import app.crimera.patches.instagram.utils.Constants.PATCHES_DESCRIPTOR
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.checkCast
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -71,7 +72,7 @@ internal fun hookReelReattach(start: ReelStartPosition): ReelStateReader {
             fieldAccess(definingClass = player, opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
             opcode(Opcode.IF_EQZ, MatchAfterImmediately()),
             methodCall(parameters = listOf("I", "Z", "Z"), returnType = "V",
-                opcode = Opcode.INVOKE_VIRTUAL, location = MatchAfterImmediately()),
+                opcode = Opcode.INVOKE_VIRTUAL, location = MatchAfterWithin(15)),
         ),
     ).instructionMatches
     val core = seek[1].fieldReference

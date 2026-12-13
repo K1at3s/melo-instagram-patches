@@ -104,16 +104,19 @@ internal fun BytecodePatchContext.findSaveFlag(): Pair<String, FieldReference> {
         }
         val read = code.getOrNull(cursor)
         val field = read?.field()
-        if (read?.opcode == Opcode.IGET_BOOLEAN && field != null && field.definingClass in models) {
+        val hasFlagRead = read?.opcode == Opcode.IGET_BOOLEAN && field != null && field.definingClass in models
+        if (hasFlagRead) {
             flags += field.toString()
             flag = field
             flagRegisters += (read as TwoRegisterInstruction).registerA
         }
-        tests
+        tests to hasFlagRead
     }
     if (flags.size != 1) refuse("expected one boolean of the menu's model guarding Save, found ${flags.size}")
-    guards.forEachIndexed { index, tests ->
-        if (tests.none { it.opcode == Opcode.IF_EQZ && (it as OneRegisterInstruction).registerA in flagRegisters }) {
+    guards.forEachIndexed { index, (tests, hasFlagRead) ->
+        val guarded = tests.any { it.opcode == Opcode.IF_EQZ && (it as OneRegisterInstruction).registerA in flagRegisters }
+        // Piko's internal saveAllMessagesPatch removes the IF_EQZ right after IGET_BOOLEAN of the flag.
+        if (!guarded && !hasFlagRead) {
             refuse("Save at instruction ${sites[index]} isn't added only when $flag is true")
         }
     }

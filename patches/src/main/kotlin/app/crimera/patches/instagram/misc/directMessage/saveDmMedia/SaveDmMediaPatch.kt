@@ -8,6 +8,8 @@
 
 package app.crimera.patches.instagram.misc.directMessage.saveDmMedia
 
+import app.crimera.patches.instagram.entity.decoder.MEDIA_CLASS_NAME
+import app.crimera.patches.instagram.entity.decoder.decoderEntity
 import app.crimera.patches.instagram.misc.settings.settingsPatch
 import app.crimera.patches.instagram.utils.Constants.COMPATIBILITY_INSTAGRAM
 import app.crimera.patches.instagram.utils.Constants.PATCHES_DESCRIPTOR
@@ -39,21 +41,18 @@ internal const val OFFER_DM_MEDIA = "$DM_MEDIA_SAVE->offer(ILjava/lang/Object;)Z
 private const val PLAIN_MEDIA_KEY = "media"
 private const val VISUAL_MEDIA_KEY = "visual_media"
 private const val MEDIA_ITEM_KEY = "message_item_dict"
-private const val SENT_BY_VIEWER = "is_sent_by_viewer"
 private const val RAVEN_MEDIA_KEY = "raven_media"
 private const val VIEW_MODE = "view_mode"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val STRING = "Ljava/lang/String;"
-private const val MEDIA = "Lcom/instagram/feed/media/Media;"
 
 private val VISUAL_MEDIA_KEYS = listOf(
     VIEW_MODE,
     "seen_count",
     "url_expire_at_secs",
-    "expiring_media_action_summary",
     "seen_user_ids",
 )
-private val MESSAGE_KEYS = listOf(VISUAL_MEDIA_KEY, MEDIA_ITEM_KEY, SENT_BY_VIEWER, RAVEN_MEDIA_KEY)
+private val MESSAGE_KEYS = listOf(VISUAL_MEDIA_KEY, MEDIA_ITEM_KEY, PLAIN_MEDIA_KEY, RAVEN_MEDIA_KEY)
 
 private object VisualMediaParseFingerprint : Fingerprint(
     returnType = OBJECT,
@@ -68,7 +67,7 @@ val saveDmMediaPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, decoderEntity)
 
     execute {
         val found = findDmMediaReads()
@@ -106,7 +105,8 @@ private fun BytecodePatchContext.findDmMediaReads(): DmMediaReads {
     val visual = field(storeAfter(VISUAL_MEDIA_KEY))
     val item = field(storeAfter(MEDIA_ITEM_KEY))
 
-    if (plainMedia.type != MEDIA) refuse("message's $PLAIN_MEDIA_KEY isn't $MEDIA")
+    val mediaType = MEDIA_CLASS_NAME
+    if (plainMedia.type != mediaType) refuse("message's $PLAIN_MEDIA_KEY isn't $mediaType")
     if (visual.type != visualMediaClass) refuse("message's $VISUAL_MEDIA_KEY isn't $visualMediaClass")
     if (item.type != visualMediaClass) refuse("message's $MEDIA_ITEM_KEY isn't $visualMediaClass")
     if (visual == item) refuse("$VISUAL_MEDIA_KEY and $MEDIA_ITEM_KEY go into one field")

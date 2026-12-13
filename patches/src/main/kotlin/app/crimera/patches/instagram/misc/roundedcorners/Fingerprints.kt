@@ -7,7 +7,6 @@
 
 package app.crimera.patches.instagram.misc.roundedcorners
 
-internal const val MEDIA = "Lcom/instagram/feed/media/Media;"
 internal const val MEDIA_FRAME = "Lcom/instagram/ui/widget/framelayout/MediaFrameLayout;"
 internal const val GESTURE_DETECTOR = "Landroid/view/GestureDetector;"
 internal const val REBOUND_VIEW_PAGER = "Lcom/instagram/common/ui/widget/reboundviewpager/ReboundViewPager;"

@@ -8,6 +8,8 @@
 
 package app.crimera.patches.instagram.misc.reels.seekbar
 
+import app.crimera.patches.instagram.entity.decoder.MEDIA_CLASS_NAME
+import app.crimera.patches.instagram.entity.decoder.decoderEntity
 import app.crimera.patches.instagram.misc.settings.settingsPatch
 import app.crimera.patches.instagram.utils.Constants.COMPATIBILITY_INSTAGRAM
 import app.crimera.patches.instagram.utils.Constants.PATCHES_DESCRIPTOR
@@ -90,7 +92,6 @@ private const val PHOTO_TOUCH_ONLY = "$REEL_SEEK_BAR->photoTouchOnly(ILjava/lang
 private const val PHOTO_STRIP = "$REEL_SEEK_BAR->photoStrip(Ljava/lang/Object;Ljava/lang/String;)Z"
 
 private const val KIND_OF_REPORT = "MixedMediaTypeExt.toMixedMediaType unsupported carousel type"
-private const val MEDIA = "Lcom/instagram/feed/media/Media;"
 private const val STRING = "Ljava/lang/String;"
 
 @Suppress("unused")
@@ -100,7 +101,7 @@ val reelSeekBarPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, decoderEntity)
 
     execute {
         val sites = findReelSeekBarSites()
@@ -124,7 +125,7 @@ private class ReelSeekBarSites(
     val lengths: List<FlagLoad>,
     val lazy: FlagLoad,
     val progress: Method,
-    val bind: BindSite,
+    val binds: List<BindSite>,
     val touch: TouchSite,
     val photo: PhotoSites,
 )
@@ -190,14 +191,20 @@ private fun typeTagOf(specifier: Long): Long = (specifier ushr 48) and 0xffL
  * without pinning per-build packed MobileConfig specifiers.
  */
 private fun BytecodePatchContext.discoverScrubberFlags(): ScrubberFlagDiscovery {
-    val attachedMatches = Fingerprint(
-        accessFlags = listOf(AccessFlags.STATIC),
-        parameters = ATTACHED_PARAMETERS,
-        returnType = "Z",
-    ).matchAllOrNull().orEmpty().filterNot { it.originalClassDef.type.startsWith(EXTENSION_ROOT) }
+    val attachedMatches = mutableListOf<Method>()
+    classDefForEach { classDef ->
+        if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
+        classDef.methods.forEach { method ->
+            if (AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.returnType == "Z" &&
+                method.parameterTypes.map(CharSequence::toString) == ATTACHED_PARAMETERS
+            ) {
+                attachedMatches += method
+            }
+        }
+    }
 
-    val candidates = attachedMatches.flatMap { match ->
-        val attachedMethod = match.originalMethod
+    val candidates = attachedMatches.flatMap { attachedMethod ->
         val longFlags = attachedMethod.readOnly().implementation?.instructions
             ?.filter { it.opcode == Opcode.CONST_WIDE }
             ?.map { (it as WideLiteralInstruction).wideLiteral }
@@ -208,10 +215,17 @@ private fun BytecodePatchContext.discoverScrubberFlags(): ScrubberFlagDiscovery 
             val lengths = findFlagLoads(PATCH, minSecFlag, "J")
             if (lengths.isEmpty()) return@mapNotNull null
             val configKey = configKeyOf(minSecFlag)
-            val callerMethods = lengths.flatMap { load ->
-                classesCalling(load.type, load.name, load.parameters, load.returnType).flatMap { it.methods }
-            }.filter { caller ->
-                caller.parameterTypes.firstOrNull()?.toString() == VIEWER_CONFIG
+            val lengthSignatures = lengths.mapTo(HashSet()) { it.signature() }
+            val callerMethods = mutableListOf<Method>()
+            classDefForEach { classDef ->
+                if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
+                classDef.methods.forEach { caller ->
+                    if (caller.parameterTypes.firstOrNull()?.toString() == VIEWER_CONFIG &&
+                        caller.calledSignatures().any { it in lengthSignatures }
+                    ) {
+                        callerMethods += caller
+                    }
+                }
             }
             val lazyFlags = callerMethods.flatMap { caller ->
                 caller.readOnly().implementation?.instructions
@@ -301,7 +315,7 @@ private fun BytecodePatchContext.findReelSeekBarSites(): ReelSeekBarSites {
         lengths,
         lazy,
         findProgressChanged(),
-        findBindSite(row, lazy),
+        findBindSites(row, lazy),
         findTouchSite(touchStrip),
         findPhotoSites(calculate, attached, row, player, touchOnly, expanded),
     )
@@ -320,9 +334,10 @@ private fun BytecodePatchContext.findPhotoSites(
     strip: Method,
 ): PhotoSites {
     val itemType = row.parameterTypes.getOrNull(1)?.toString() ?: refuse("${row.signature()} takes no reel item")
+    val mediaType = MEDIA_CLASS_NAME
     val itemClass = classDefByOrNull(itemType) ?: refuse("this Instagram build has no $itemType")
-    val mediaFields = itemClass.fields.filter { it.type == MEDIA }
-    val media = mediaFields.singleOrNull() ?: refuse("expected $itemType to hold one $MEDIA, found ${mediaFields.size}")
+    val mediaFields = itemClass.fields.filter { it.type == mediaType }
+    val media = mediaFields.singleOrNull() ?: refuse("expected $itemType to hold one $mediaType, found ${mediaFields.size}")
     val getId = itemClass.methods.singleOrNull { it.name == "getId" && it.parameterTypes.isEmpty() && it.returnType == STRING }
         ?: refuse("$itemType has no getId")
     if (!AccessFlags.PUBLIC.isSet(itemClass.accessFlags) || !AccessFlags.PUBLIC.isSet(getId.accessFlags)) {
@@ -330,11 +345,11 @@ private fun BytecodePatchContext.findPhotoSites(
     }
     val kinds = classesLoadingString(KIND_OF_REPORT).flatMap { it.methods }.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) &&
-            method.parameterTypes.map(CharSequence::toString) == listOf(MEDIA) &&
+            method.parameterTypes.map(CharSequence::toString) == listOf(mediaType) &&
             method.returnType.startsWith("L") &&
             loadsString(method, KIND_OF_REPORT)
     }
-    val kindOf = kinds.singleOrNull() ?: refuse("expected one static ($MEDIA) method reporting \"$KIND_OF_REPORT\", found ${kinds.size}")
+    val kindOf = kinds.singleOrNull() ?: refuse("expected one static ($mediaType) method reporting \"$KIND_OF_REPORT\", found ${kinds.size}")
 
     val where = calculate.signature()
     if (calculate.parameterTypes.getOrNull(1)?.toString() != itemType) refuse("$where doesn't take $itemType second")
@@ -370,7 +385,7 @@ private fun BytecodePatchContext.findPhotoSites(
         refuse("${player.signature()} lacks expected player callback signature")
     }
     return PhotoSites(
-        media = "$itemType->${media.name}:$MEDIA",
+        media = "$itemType->${media.name}:$mediaType",
         id = "$itemType->getId()$STRING",
         kindOf = kindOf.signature(),
         answer = calculate,
@@ -475,7 +490,7 @@ private fun findTouchSite(method: Method): TouchSite {
     return TouchSite(method, at, registers[0], registers[1])
 }
 
-private fun BytecodePatchContext.findBindSite(row: Method, lazy: FlagLoad): BindSite {
+private fun BytecodePatchContext.findBindSites(row: Method, lazy: FlagLoad): List<BindSite> {
     val field = adField(row, lazy)
     val holders = classesLoadingString(SCRUBBER_TAG)
     val builders = holders.flatMap { it.methods }.filter { buildsTag(it) }
@@ -500,49 +515,49 @@ private fun BytecodePatchContext.findBindSite(row: Method, lazy: FlagLoad): Bind
         val code = method.implementation!!.instructions.toList()
         code.indices.filter { code[it].methodSignature() == SET_TAG }.mapNotNull { call ->
             val load = (call - 1 downTo maxOf(0, call - 6)).firstOrNull { tagLoadedAt(code, it) } ?: return@mapNotNull null
+            val view = code[call].arguments().first()
+            fun castsView(at: Int) = code[at].opcode == Opcode.CHECK_CAST && (code[at] as OneRegisterInstruction).registerA == view
+            val start = (call downTo 0).firstOrNull(::castsView) ?: 0
+            val end = (call + 1 until code.size).firstOrNull(::castsView) ?: code.size
             val makesBar = (load - 1 downTo maxOf(0, load - 10)).any { at ->
                 val reference = (code[at] as? ReferenceInstruction)?.reference
                 (code[at].opcode == Opcode.IGET_OBJECT && makesSeekBar(code[at].fieldReference()!!.type)) ||
                     (code[at].opcode == Opcode.CHECK_CAST && reference != null && makesSeekBar(reference.toString()))
             }
-            if (makesBar) method to call else null
+            val readsAd = (start until end).any { code[it].opcode == Opcode.IGET_BOOLEAN && code[it].fieldReference()?.text() == field }
+            if (makesBar || readsAd) Triple(method, call, Triple(view, start, end)) else null
         }
     }
-    val binders = taggings.map { it.first }.distinctBy { it.signature() }
-    val tagged = taggings.singleOrNull()
-        ?: refuse("expected one method tagging $SCRUBBER_TAG and touching the SeekBar primitive, found ${taggings.size}")
-    val binder = binders.single()
-    val where = binder.signature()
-    val code = binder.implementation!!.instructions.toList()
-    val tagAt = tagged.second
-    val view = code[tagAt].arguments().first()
-    fun castsView(at: Int) = code[at].opcode == Opcode.CHECK_CAST && (code[at] as OneRegisterInstruction).registerA == view
-    val start = (tagAt downTo 0).firstOrNull(::castsView) ?: 0
-    val end = (tagAt + 1 until code.size).firstOrNull(::castsView) ?: code.size
-    if (view < binder.localRegisterCount()) {
-        val dispatch = (0 until start).firstOrNull { code[it].opcode == Opcode.PACKED_SWITCH || code[it].opcode == Opcode.SPARSE_SWITCH }
-        val copy = (0 until (dispatch ?: 0)).filter { code[it].writes(view) }.singleOrNull()
-        val fromParameter = copy != null &&
-            code[copy].opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) &&
-            (code[copy] as TwoRegisterInstruction).registerB >= binder.localRegisterCount()
-        val flow = ControlFlow.of(binder)
-        val entries = code.indices.filter { start in flow.normal[it] || start in flow.exceptional[it] }
-        if (dispatch == null || !fromParameter || entries.any { it != dispatch }) {
-            refuse("$where tags a view of its own instead of the passed container")
+    if (taggings.isEmpty()) refuse("expected at least one method tagging $SCRUBBER_TAG, found 0")
+    return taggings.map { (binder, tagAt, span) ->
+        val (view, start, end) = span
+        val where = binder.signature()
+        val code = binder.implementation!!.instructions.toList()
+        if (view < binder.localRegisterCount()) {
+            val dispatch = (0 until start).firstOrNull { code[it].opcode == Opcode.PACKED_SWITCH || code[it].opcode == Opcode.SPARSE_SWITCH }
+            val copy = (0 until (dispatch ?: 0)).filter { code[it].writes(view) }.singleOrNull()
+            val fromParameter = copy != null &&
+                code[copy].opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) &&
+                (code[copy] as TwoRegisterInstruction).registerB >= binder.localRegisterCount()
+            val flow = ControlFlow.of(binder)
+            val entries = code.indices.filter { start in flow.normal[it] || start in flow.exceptional[it] }
+            if (dispatch == null || !fromParameter || entries.any { it != dispatch }) {
+                refuse("$where tags a view of its own instead of the passed container")
+            }
         }
+        val reads = (start until end).filter { code[it].opcode == Opcode.IGET_BOOLEAN && code[it].fieldReference()?.text() == field }
+        val readAt = reads.singleOrNull() ?: refuse("expected $where to read $field once, found ${reads.size}")
+        val flag = (code[readAt] as OneRegisterInstruction).registerA
+        val item = (code[readAt] as TwoRegisterInstruction).registerB
+        val overwrites = (start until end).filter { code[it].writes(view) && code[it].opcode != Opcode.CHECK_CAST }
+        if (overwrites.isNotEmpty()) refuse("$where writes over the tagged view at ${overwrites.joinToString()}")
+        if (readAt == code.lastIndex || readAt + 1 in binder.jumpTargets()) {
+            refuse("$where jumps to just after its read of $field")
+        }
+        if (readAt in binder.jumpTargets()) refuse("$where jumps to its read of $field")
+        if (flag > 15 || view > 15 || item > 15) refuse("$where keeps registers past v15")
+        BindSite(binder, readAt, flag, view, item)
     }
-    val reads = (start until end).filter { code[it].opcode == Opcode.IGET_BOOLEAN && code[it].fieldReference()?.text() == field }
-    val readAt = reads.singleOrNull() ?: refuse("expected $where to read $field once, found ${reads.size}")
-    val flag = (code[readAt] as OneRegisterInstruction).registerA
-    val item = (code[readAt] as TwoRegisterInstruction).registerB
-    val overwrites = (start until end).filter { code[it].writes(view) && code[it].opcode != Opcode.CHECK_CAST }
-    if (overwrites.isNotEmpty()) refuse("$where writes over the tagged view at ${overwrites.joinToString()}")
-    if (readAt == code.lastIndex || readAt + 1 in binder.jumpTargets()) {
-        refuse("$where jumps to just after its read of $field")
-    }
-    if (readAt in binder.jumpTargets()) refuse("$where jumps to its read of $field")
-    if (flag > 15 || view > 15 || item > 15) refuse("$where keeps registers past v15")
-    return BindSite(binder, readAt, flag, view, item)
 }
 
 private fun adField(row: Method, lazy: FlagLoad): String {
@@ -632,14 +647,17 @@ private fun BytecodePatchContext.applyReelSeekBar(sites: ReelSeekBarSites) {
         it.name == progress.name && it.parameterTypes.map(CharSequence::toString) == PROGRESS_CHANGED_PARAMETERS
     }.addInstructions(0, "invoke-static { p0, p2 }, $PROGRESS")
 
-    val bind = sites.bind
-    mutableClassDefBy(bind.method.definingClass).methods.single {
-        it.name == bind.method.name &&
-            it.returnType == bind.method.returnType &&
-            it.parameterTypes.map(CharSequence::toString) == bind.method.parameterTypes.map(CharSequence::toString)
-    }.apply {
-        addInstructions(bind.readAt + 1, "invoke-static { v${bind.view}, v${bind.flag} }, $BIND")
-        addInstructions(bind.readAt, "invoke-static { v${bind.view}, v${bind.item} }, $BIND_REEL")
+    sites.binds.groupBy { it.method.signature() }.values.forEach { group ->
+        val first = group.first().method
+        val target = mutableClassDefBy(first.definingClass).methods.single {
+            it.name == first.name &&
+                it.returnType == first.returnType &&
+                it.parameterTypes.map(CharSequence::toString) == first.parameterTypes.map(CharSequence::toString)
+        }
+        group.sortedByDescending { it.readAt }.forEach { bind ->
+            target.addInstructions(bind.readAt + 1, "invoke-static { v${bind.view}, v${bind.flag} }, $BIND")
+            target.addInstructions(bind.readAt, "invoke-static { v${bind.view}, v${bind.item} }, $BIND_REEL")
+        }
     }
 
     val itemType = sites.photo.id.substringBefore("->")
