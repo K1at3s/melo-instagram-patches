@@ -19,7 +19,7 @@ import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.Method
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 
 internal fun hookFlagChecks(
     overrideCheck: String,
@@ -53,7 +53,7 @@ internal fun hookFlagChecks(
     }
 }
 
-private fun insertFlagOverride(method: Method, specifier: Int, handler: String, onOverride: String) {
+private fun insertFlagOverride(method: MutableMethod, specifier: Int, handler: String, onOverride: String) {
     method.addInstructions(
         0,
         """
