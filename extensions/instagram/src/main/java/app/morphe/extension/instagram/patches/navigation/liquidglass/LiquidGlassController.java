@@ -55,6 +55,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private FloatingAboveBar instants;
     /** Hides/shows the bar on vertical scroll. Null in a preview. */
     private ScrollHideNav scrollHide;
+    /** iOS-style shrink/fade on full-screen pager swipes (Reels, stories). Null in a preview. */
+    private PageFx pageFx;
     private int scrollScanTick;
     private final int[] location = new int[2];
     /** How far the bar's container stops short of the screen bottom for the navigation bar. */
@@ -171,6 +173,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         if (!preview) {
             scrollHide = new ScrollHideNav(bar, bottomBlur);
             scrollHide.attach(bar.getRootView());
+            pageFx = new PageFx();
+            pageFx.scan(bar.getRootView());
         }
 
         android.view.Window window = BackdropSampler.windowOf(bar.getContext());
@@ -367,7 +371,10 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             }
             setPaused(false);
             if (scrollHide != null) {
-                if (++scrollScanTick % 30 == 0) scrollHide.scan(bar.getRootView());
+                if (++scrollScanTick % 30 == 0) {
+                    scrollHide.scan(bar.getRootView());
+                    if (pageFx != null) pageFx.scan(bar.getRootView());
+                }
                 scrollHide.poll();
             }
         }
@@ -422,6 +429,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                     // frame), and keep video copies off the render thread while it draws.
                     if (headerBlur != null) headerBlur.rescanSoon();
                     SurfaceSnapshots.pauseCopies(SWITCH_COPY_PAUSE_MS);
+                    pulseContentIn();
                 }
             }
             if (headerBlur != null) {
@@ -917,6 +925,24 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 relaidOut = true;
             }
             clipWhileBarHidden(child);
+        }
+    }
+
+    /**
+     * iOS-style tab switch: the incoming page fades in from a slight shrink instead of popping
+     * in flat. Animates the managed containers (visual transform only; layout is untouched).
+     * Rapid re-taps just restart the pulse from the same starting scale/alpha.
+     */
+    private void pulseContentIn() {
+        for (View v : new java.util.ArrayList<>(managedContent.keySet())) {
+            v.animate().cancel();
+            v.setAlpha(0.85f);
+            v.setScaleX(0.97f);
+            v.setScaleY(0.97f);
+            v.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                    .setDuration(240)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                    .start();
         }
     }
 
