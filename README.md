@@ -21,21 +21,25 @@ Instagram patches for [Morphe](https://morphe.software), built on [Piko](https:/
    ```text
    https://github.com/kuntal-devrat/Melo
    ```
-   *(Direct bundle JSON URL: `https://raw.githubusercontent.com/kuntal-devrat/Melo/main/patches-bundle.json`)*
+   *(Direct bundle JSON URL: `https://raw.githubusercontent.com/kuntal-devrat/Melo/main/patches-bundle.json`, or switch to **Use pre-releases** / `https://raw.githubusercontent.com/kuntal-devrat/Melo/dev/patches-bundle.json` for `dev` builds)*
 3. Select your Instagram `458.0.0.58.163` `.apkm` split bundle, choose your patches, and patch.
 
 Prebuilt `.mpp` bundles are also available on [GitHub Releases](https://github.com/kuntal-devrat/Melo/releases).
 
-## Included Patches (83)
+## Included Patches (84)
+
+> [!WARNING]
+> **Account safety note:** Most visual, navigation, and privacy patches run strictly on-device. However, **`Custom color for Notes text & bubble`** sends non-standard custom hex colors to Instagram's servers when posting a Note, which carries a higher risk of server-side flags or account restrictions. Enable and use custom Note colors at your own risk (testing on a secondary account first is recommended).
 
 | Patch | Description | Default | Source |
 | :--- | :--- | :--- | :--- |
 | `Add settings` | Adds Melo settings inside Instagram | On | Piko |
+| `App lock` | Guards Instagram behind fingerprint, face, or screen lock with configurable re-lock timeout and hidden recent-apps preview (toggle off by default in Security) | On | [HazyArc14](https://github.com/HazyArc14) / [PilaScat](https://github.com/PilaScat) ([piko#2245](https://github.com/crimera/piko/pull/2245), [#2318](https://github.com/crimera/piko/pull/2318)) + [Hushfeed](https://github.com/SysAdminDoc/hushfeed) |
 | `Change app icon` | Changes the launcher icon | On | Piko |
 | `Change like animation` | Selects from built-in like animations | On | Piko |
 | `Clone` | Changes package name (`com.instagram.android.melo`) and app name (`Melo Instagram`) for side-by-side install | Off | Piko |
 | `Copy comment` | Adds buttons to copy comments and commenter usernames on posts and reels | On | Piko |
-| `Custom color for Notes text & bubble` | Adds custom text and thought-bubble color swatches directly inside the Notes Bubble Editor color pager (page 1 slots 1–2, shifting IG swatches right across an extra section) | On | [ViictorNunes](https://github.com/ViictorNunes) ([piko#2088](https://github.com/crimera/piko/pull/2088)) + Melo |
+| `Custom color for Notes text & bubble` | Adds custom text and thought-bubble color swatches directly inside the Notes Bubble Editor color pager (page 1 slots 1–2, shifting IG swatches right across an extra section). **Higher account risk:** sends custom color values to Instagram servers | On *(toggle off by default in Melo Settings)* | [ViictorNunes](https://github.com/ViictorNunes) ([piko#2088](https://github.com/crimera/piko/pull/2088)) + Melo |
 | `Custom emoji font` | Imports or deletes a custom emoji font | On | Piko |
 | `Custom font` | Replaces the app font from storage | On | Piko |
 | `Custom sharing domain` | Rewrites share domains for posts, reels, and stories | On | Piko |

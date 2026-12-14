@@ -600,7 +600,10 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         }
         bottomBlur.setDark(dark);
         // Keep edge blur off on Reels so Reels retains stock insets and native controls.
-        setShown(bottomBlur, barShown && !style.solid && !style.demoVideoHole && !reelsSelected, live);
+        setShown(bottomBlur,
+                barShown && !style.solid && !style.demoVideoHole && !reelsSelected
+                        && LiquidGlassNavBar.bottomBlur(),
+                live);
     }
 
     private static void setShown(View v, boolean shown, boolean live) {

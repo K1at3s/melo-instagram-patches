@@ -41,3 +41,11 @@ Morphe NOTICE
 -------------
 https://github.com/MorpheApp/morphe-patches
 https://github.com/MorpheApp/morphe-patches-library
+
+Hushfeed NOTICE
+---------------
+https://github.com/SysAdminDoc/hushfeed
+
+Copyright 2026 Hushfeed contributors
+The App lock patch (ported via crimera/piko#2245 and #2318) is derived from
+Hushfeed, licensed under the GNU General Public License v3.0.

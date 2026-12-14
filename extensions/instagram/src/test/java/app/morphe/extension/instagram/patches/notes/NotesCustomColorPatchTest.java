@@ -182,4 +182,42 @@ public class NotesCustomColorPatchTest {
         assertEquals(0.6f, applyBtn.getAlpha(), 0.001f);
         assertFalse(clearBtn.isEnabled());
     }
+
+    public static final class FakeCreationFragment {
+        int lastSyncedCount;
+
+        public static void $meloSyncPlaybackColor(Object fragment) {
+            ((FakeCreationFragment) fragment).lastSyncedCount++;
+        }
+    }
+
+    @Test
+    public void primaryColorAndCreationDrawablesSyncWithoutInstagramPreset() {
+        Pref.setNotesCustomTextColorEnabled(false);
+        assertEquals(0xFFFFFFFF, NotesCustomColorPatch.overridePrimaryTextColor(0xFFFFFFFF));
+
+        Pref.setNotesCustomTextColorEnabled(true);
+        Pref.setNotesCustomTextColorHex("#111213");
+        assertEquals(0xFF111213, NotesCustomColorPatch.overridePrimaryTextColor(0xFFFFFFFF));
+
+        FakeCreationFragment fragment = new FakeCreationFragment();
+        NotesCustomColorPatch.recordActiveCreationFragment(fragment);
+
+        Application app = RuntimeEnvironment.getApplication();
+        android.widget.LinearLayout bubble = new android.widget.LinearLayout(app);
+        android.widget.TextView songTitle = new android.widget.TextView(app);
+        android.graphics.drawable.ColorDrawable eqDrawable =
+                new android.graphics.drawable.ColorDrawable(0xFFFFFFFF);
+        songTitle.setCompoundDrawablesRelative(eqDrawable, null, null, null);
+        bubble.addView(songTitle);
+
+        NotesCustomColorPatch.onAfterDefaultCreationBubbleBind(bubble);
+        assertEquals(0xFF111213, songTitle.getCurrentTextColor());
+        assertTrue(eqDrawable.getColorFilter() != null);
+        assertEquals(1, fragment.lastSyncedCount);
+
+        Pref.setNotesCustomTextColorEnabled(false);
+        NotesCustomColorPatch.onAfterDefaultCreationBubbleBind(bubble);
+        assertEquals(2, fragment.lastSyncedCount);
+    }
 }

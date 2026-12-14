@@ -90,6 +90,9 @@ public class ListPref extends ListPreference {
             } else if (Settings.REEL_SEEK_BAR_TOUCH_HEIGHT.key.equals(key)) {
                 entries = ResourceUtils.getStringArray("piko_array_reel_seek_bar_touch_height");
                 entriesValues = ResourceUtils.getStringArray("piko_array_reel_seek_bar_touch_height_val");
+            } else if (Settings.APP_LOCK_TIMEOUT.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_app_lock_timeout");
+                entriesValues = ResourceUtils.getStringArray("piko_array_app_lock_timeout_val");
             } else if (key == Settings.CHANGE_LIKE_ANIMATION.key) {
                 entries = ResourceUtils.getStringArray("piko_array_change_like_animation");
                 entriesValues = ResourceUtils.getStringArray("piko_array_change_like_animation_val");

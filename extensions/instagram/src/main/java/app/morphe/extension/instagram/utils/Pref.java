@@ -768,6 +768,14 @@ public class Pref {
         return SharedPref.getBooleanPref(Settings.INBOX_LOCK);
     }
 
+    public static boolean appLock() {
+        return SharedPref.getBooleanPref(Settings.APP_LOCK);
+    }
+
+    public static String appLockTimeoutMinutes() {
+        return SharedPref.getStringPref(Settings.APP_LOCK_TIMEOUT);
+    }
+
     public static boolean inboxLockNotifications() {
         return SharedPref.getBooleanPref(Settings.INBOX_LOCK_NOTIFICATIONS);
     }

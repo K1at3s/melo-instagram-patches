@@ -92,6 +92,28 @@ public class ScreenBuilder {
             buildFontSection();
         } else if (Constants.PIKO_FRAGMENT_GLASS_NAVIGATION_BAR.equals(fragmentName)) {
             buildGlassNavigationBarSection();
+        } else if (Constants.PIKO_FRAGMENT_SECURITY.equals(fragmentName)) {
+            buildSecuritySection();
+        }
+    }
+
+    public void buildSecuritySection() {
+        if (!SettingsStatus.securitySection()) return;
+
+        if (SettingsStatus.appLock) {
+            addPreference(helper.switchPreference(
+                    str("piko_app_lock"),
+                    str("piko_app_lock_desc"),
+                    Settings.APP_LOCK
+            ));
+            addPreference(helper.availableWhen(
+                    helper.listPreference(
+                            str("piko_app_lock_timeout"),
+                            str("piko_app_lock_timeout_desc"),
+                            Settings.APP_LOCK_TIMEOUT
+                    ),
+                    () -> SharedPref.getBooleanPref(Settings.APP_LOCK)
+            ));
         }
     }
 
@@ -137,6 +159,14 @@ public class ScreenBuilder {
                         str("piko_glass_blur_videos"),
                         str("piko_glass_blur_videos_desc"),
                         Settings.GLASS_BLUR_VIDEOS
+                ),
+                () -> !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
+        ));
+        addPreference(behavior, helper.availableWhen(
+                helper.switchPreference(
+                        str("piko_glass_bottom_blur"),
+                        str("piko_glass_bottom_blur_desc"),
+                        Settings.GLASS_BOTTOM_BLUR
                 ),
                 () -> !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
         ));
@@ -1651,6 +1681,10 @@ public class ScreenBuilder {
 
         if (SettingsStatus.dmSection()){
             addHomeCategory(Constants.PIKO_FRAGMENT_DM);
+        }
+
+        if (SettingsStatus.securitySection()) {
+            addHomeCategory(Constants.PIKO_FRAGMENT_SECURITY);
         }
 
         if (SettingsStatus.profileSection()){

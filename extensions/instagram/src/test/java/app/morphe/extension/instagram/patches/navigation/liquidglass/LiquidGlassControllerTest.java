@@ -47,6 +47,8 @@ public class LiquidGlassControllerTest {
         SharedPref.setBooleanPref(Settings.GLASS_TILT_LIGHT.key, Settings.GLASS_TILT_LIGHT.defaultValue);
         SharedPref.setStringPref(Settings.REEL_SEEK_BAR_OFFSET_DP.key, Settings.REEL_SEEK_BAR_OFFSET_DP.defaultValue);
         SharedPref.setStringPref(Settings.REEL_SEEK_BAR_TOUCH_HEIGHT.key, Settings.REEL_SEEK_BAR_TOUCH_HEIGHT.defaultValue);
+        SharedPref.setBooleanPref(Settings.GLASS_BOTTOM_BLUR.key, Settings.GLASS_BOTTOM_BLUR.defaultValue);
+        SharedPref.setBooleanPref(Settings.GLASS_NAVIGATION_BAR.key, Settings.GLASS_NAVIGATION_BAR.defaultValue);
         SettingsStatus.glassNavigationBar = previousGlassStatus;
         NavbarStyle.invalidateCache();
     }
@@ -138,5 +140,50 @@ public class LiquidGlassControllerTest {
         } finally {
             SettingsStatus.reelSeekBar = prev;
         }
+    }
+
+    @Test
+    public void bottomEdgeBlurToggleHidesAndShowsEdgeBlurView() {
+        SharedPref.setBooleanPref(Settings.GLASS_NAVIGATION_BAR.key, true);
+        assertTrue(LiquidGlassNavBar.bottomBlur());
+
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
+        Activity activity = controller.get();
+        FrameLayout root = new FrameLayout(activity);
+        LinearLayout bar = new LinearLayout(activity);
+        root.addView(bar, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, 100, Gravity.BOTTOM));
+        activity.setContentView(root);
+        controller.visible();
+
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+
+        LiquidGlassController glassController = new LiquidGlassController(bar, null, true);
+        glassController.install();
+
+        EdgeBlurView edgeBlur = null;
+        for (int i = 0; i < root.getChildCount(); i++) {
+            if (root.getChildAt(i) instanceof EdgeBlurView) {
+                edgeBlur = (EdgeBlurView) root.getChildAt(i);
+                break;
+            }
+        }
+        assertTrue(edgeBlur != null);
+        assertEquals(View.VISIBLE, edgeBlur.getVisibility());
+
+        SharedPref.setBooleanPref(Settings.GLASS_BOTTOM_BLUR.key, false);
+        glassController.onPreDraw();
+        assertEquals(View.GONE, edgeBlur.getVisibility());
+
+        SharedPref.setBooleanPref(Settings.GLASS_BOTTOM_BLUR.key, true);
+        glassController.onPreDraw();
+        assertEquals(View.VISIBLE, edgeBlur.getVisibility());
+
+        bar.removeCallbacks(null);
+        controller.destroy();
     }
 }

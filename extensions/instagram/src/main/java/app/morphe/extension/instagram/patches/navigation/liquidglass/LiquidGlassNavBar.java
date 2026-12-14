@@ -46,6 +46,10 @@ public final class LiquidGlassNavBar {
         return SharedPref.getBooleanPref(Settings.GLASS_BLUR_VIDEOS);
     }
 
+    static boolean bottomBlur() {
+        return SharedPref.getBooleanPref(Settings.GLASS_BOTTOM_BLUR);
+    }
+
     static boolean solid() {
         return SharedPref.getBooleanPref(Settings.GLASS_SOLID);
     }
@@ -66,10 +70,6 @@ public final class LiquidGlassNavBar {
         return SharedPref.getBooleanPref(Settings.GLASS_WHITE_HEADER_TITLE);
     }
 
-    static boolean reelsBlur() {
-        return effectsActive() && SharedPref.getBooleanPref(Settings.GLASS_REELS_BLUR);
-    }
-
     static boolean reelsFullScreen() {
         return SharedPref.getBooleanPref(Settings.GLASS_REELS_FULL_SCREEN);
     }
@@ -84,11 +84,6 @@ public final class LiquidGlassNavBar {
 
     static boolean glassComments() {
         return effectsActive() && SharedPref.getBooleanPref(Settings.GLASS_COMMENTS);
-    }
-
-    public static boolean reelsBlurActive() {
-        return barActive() && !solid() && reelsBlur()
-                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
     }
 
     /**

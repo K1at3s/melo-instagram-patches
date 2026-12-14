@@ -39,7 +39,6 @@ public class LiquidGlassNavBarTest {
         SharedPref.setBooleanPref(Settings.GLASS_SOLID.key, false);
         SharedPref.setBooleanPref(Settings.GLASS_BLUR_VIDEOS.key, true);
         SharedPref.setBooleanPref(Settings.GLASS_EFFECTS.key, true);
-        SharedPref.setBooleanPref(Settings.GLASS_REELS_BLUR.key, true);
     }
 
     @After
@@ -80,7 +79,6 @@ public class LiquidGlassNavBarTest {
 
         SharedPref.setBooleanPref(Settings.GLASS_EFFECTS.key, false);
         assertFalse(LiquidGlassNavBar.effectsActive());
-        assertFalse(LiquidGlassNavBar.reelsBlurActive());
     }
 
     @Test

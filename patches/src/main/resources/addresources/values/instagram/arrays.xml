@@ -462,4 +462,17 @@
         <item>72</item>
         <item>88</item>
     </string-array>
+
+    <string-array name="piko_array_app_lock_timeout">
+        <item>@string/piko_app_lock_timeout_immediately</item>
+        <item>@string/piko_app_lock_timeout_1</item>
+        <item>@string/piko_app_lock_timeout_5</item>
+        <item>@string/piko_app_lock_timeout_15</item>
+    </string-array>
+    <string-array name="piko_array_app_lock_timeout_val">
+        <item>0</item>
+        <item>1</item>
+        <item>5</item>
+        <item>15</item>
+    </string-array>
 </resources>
