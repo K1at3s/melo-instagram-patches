@@ -71,7 +71,10 @@ private fun insertFlagOverride(method: MutableMethod, specifier: Int, handler: S
  * BDd and its CSy/CSz/CTH into CTG, and direct unsafe-context callers (for example the
  * message-peek gates) never pass through the delegating readers above, so those two entry
  * points need the same override check. BDd/CTG never consult the override store, so anchor
- * on their config-key extractor call (LX/02ih;->A00(J)I) for the specifier registers.
+ * on their config-key extractor call (LX/02ih;->A00(J)I). No register check on that anchor:
+ * CTG copies the specifier into a local right away, so it no longer sits in its parameter
+ * registers there (the entry hook reads the parameter registers directly, which the
+ * defining-class + signature fingerprint already pins down for this IG version).
  */
 private fun hookBackingReader(
     name: String,
@@ -89,13 +92,7 @@ private fun hookBackingReader(
             methodCall(name = "A00", parameters = listOf("J"), returnType = "I", opcode = Opcode.INVOKE_DIRECT),
         ),
     ).matchAll(1..1).single()
-    val method = reader.method
-    val registers = reader.instructionMatches.single().instruction.registersUsed
-    val low = method.p0Register + 2
-    if (method.p0Register < 2 || registers.size != 3 || registers[1] != low || registers[2] != low + 1) {
-        throw PatchException("Unexpected MobileConfig specifier registers in $method")
-    }
-    insertFlagOverride(method, 2, handler, onOverride)
+    insertFlagOverride(reader.method, 2, handler, onOverride)
 }
 
 @Suppress("unused")
