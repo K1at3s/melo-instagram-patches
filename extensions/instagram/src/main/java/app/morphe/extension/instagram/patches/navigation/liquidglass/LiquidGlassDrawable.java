@@ -131,7 +131,7 @@ final class LiquidGlassDrawable extends Drawable {
             // tilts) with a softer bounce opposite.
             "  float rim = smoothstep(0.55, 1.0, t);\n" +
             "  float spec = pow(max(dot(n, light), 0.0), 2.0) + 0.45 * pow(max(dot(n, -light), 0.0), 2.0);\n" +
-            "  col.rgb += half3(rim * spec * mix(0.22, 0.18, dark)) * w;\n" +
+            "  col.rgb += half3(rim * spec * mix(0.13, 0.10, dark)) * w;\n" +
             "  col.rgb += half3(rim * pow(abs(n.x), 3.0) * sideGlare) * w;\n" +
             // The tilt glint: a soft spot sliding along the rim, and a weaker one opposite it.
             "  float2 ga = p - glint.xy;\n" +
@@ -142,7 +142,7 @@ final class LiquidGlassDrawable extends Drawable {
 
             // Faint inner glow along the top for depth.
             "  float top = 1.0 - smoothstep(0.0, size.y * 0.55, coord.y - origin.y);\n" +
-            "  col.rgb += half3(top * mix(0.06, 0.03, dark)) * w;\n" +
+            "  col.rgb += half3(top * mix(0.035, 0.018, dark)) * w;\n" +
 
             "  col.a = clamp(col.a, 0.0, 1.0);\n" +
             "  col.rgb = clamp(col.rgb, 0.0, w * col.a);\n" +
@@ -277,8 +277,8 @@ final class LiquidGlassDrawable extends Drawable {
     }
 
     private boolean overMedia;
-    /** Over Reels the Opacity setting is scaled down by this much. */
-    private static final float MEDIA_TINT_SCALE = 0.75f;
+    /** Over Reels the Opacity setting is scaled down by this much (iOS Reels glass is nearly clear). */
+    private static final float MEDIA_TINT_SCALE = 0.38f;
 
     void setHostColorHint(Integer color) {
         hostColorHint = color;
@@ -655,7 +655,7 @@ final class LiquidGlassDrawable extends Drawable {
         // a glare across the rounded ends.
         shader.setFloatUniform("edgeClear", dark ? style.edgeClarity : 0f);
         shader.setFloatUniform("edgeWidth", 3.5f * density);
-        shader.setFloatUniform("sideGlare", dark ? 0f : style.glare * 0.4f);
+        shader.setFloatUniform("sideGlare", dark ? 0f : style.glare * 0.25f);
         int material = materialColor(255);
         tintR = Color.red(material) / 255f;
         tintG = Color.green(material) / 255f;

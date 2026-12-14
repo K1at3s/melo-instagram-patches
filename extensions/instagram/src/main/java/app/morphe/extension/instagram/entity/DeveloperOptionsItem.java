@@ -40,16 +40,32 @@ public class DeveloperOptionsItem {
         this.paramId = this.getParamId(mobileConfigSpecifier);
     }
 
+    // The helper class is obfuscated and renamed between Instagram versions: X.0B3D on older
+    // builds, X.07z5 on 458 (its static A00(J)I is the one Instagram itself logs as "config_id").
+    private static final String[] UNIVERSAL_ID_HELPER_CLASSES = {"X.07z5", "X.0B3D"};
+
     private Class<?> getUniversalIdHelperClass() throws Exception {
         Class<?> cached = universalIdHelperClassCache;
         if (cached != null) return cached;
 
-        Class<?> resolved = Class.forName("X.0B3D");
-        universalIdHelperClassCache = resolved;
-        return resolved;
+        for (String name : UNIVERSAL_ID_HELPER_CLASSES) {
+            try {
+                Class<?> resolved = Class.forName(name);
+                universalIdHelperClassCache = resolved;
+                return resolved;
+            } catch (ClassNotFoundException ignored) {
+                // Try the next known name for this Instagram version.
+            }
+        }
+        throw new ClassNotFoundException("No universal id helper class found");
     }
 
     public String getUniversalId(long mobileConfigSpecifier) {
+        // Direct-id form (bit 62 set): the universe id sits at bits 28..47, no table lookup.
+        // This matches Instagram's own extractor (LX/02ih.A00 / LX/07z9.A00 on 458).
+        if (((mobileConfigSpecifier >>> 62) & 1L) == 1L) {
+            return String.valueOf((mobileConfigSpecifier >>> 28) & 0xFFFFFL);
+        }
         try {
             Class<?> universalIdHelperClass = this.getUniversalIdHelperClass();
             int universalId = (int) new Entity().getMethod(universalIdHelperClass, "A00", new Class[]{long.class}, mobileConfigSpecifier);
@@ -64,7 +80,9 @@ public class DeveloperOptionsItem {
         try{
             long shifted = mobileConfigSpecifier >>> 16;
             boolean flag = ((mobileConfigSpecifier >>> 62) & 1L) == 1L;
-            Object paramId = flag ? (shifted & 0xffff) : (shifted & 0xfff);
+            // Same field split as Instagram's LX/07z9.A00: 12-bit param in the direct-id form,
+            // 16-bit param in the table-indexed form.
+            Object paramId = flag ? (shifted & 0xfff) : (shifted & 0xffff);
             return String.valueOf(paramId);
         } catch (Exception e){
             PikoUtils.logger(e);

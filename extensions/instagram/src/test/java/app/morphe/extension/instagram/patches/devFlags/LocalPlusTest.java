@@ -18,6 +18,7 @@ public class LocalPlusTest {
         assertEquals(Boolean.TRUE, booleans.get("123645::1")); // has_access_to_ig_plus
         assertEquals(Boolean.TRUE, booleans.get("107913::0")); // story peeks
         assertEquals(Boolean.TRUE, booleans.get("117726::0")); // message peek
+        assertEquals(Boolean.FALSE, booleans.get("117726::1")); // message peek upsell off
         assertEquals(Long.valueOf(100), longs.get("106589::2"));
     }
 }

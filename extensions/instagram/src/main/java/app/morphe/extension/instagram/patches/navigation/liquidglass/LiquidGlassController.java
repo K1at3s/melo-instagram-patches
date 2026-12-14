@@ -151,7 +151,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                     android.graphics.RectF pill = glass.getPill();
                     outline.setRoundRect(Math.round(pill.left), Math.round(pill.top),
                             Math.round(pill.right), Math.round(pill.bottom), glass.cornerRadius());
-                    outline.setAlpha(Math.min(1f, styleSource.get().shadow));
+                    outline.setAlpha(Math.min(1f, styleSource.get().shadow * 0.5f));
                 }
             });
             // Elevation (and the lens above it) is set from the Shadow setting in enforceGeometry().
@@ -436,7 +436,6 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                     // frame), and keep video copies off the render thread while it draws.
                     if (headerBlur != null) headerBlur.rescanSoon();
                     SurfaceSnapshots.pauseCopies(SWITCH_COPY_PAUSE_MS);
-                    pulseContentIn();
                 }
             }
             if (headerBlur != null) {
@@ -736,8 +735,9 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 appliedForWidth = -1;
             }
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                // 3dp at the default 50%; the lens stays just above the bar.
-                float elevation = 6f * density * style.shadow;
+                // 1.5dp at the default 50%; the lens stays just above the bar. A stronger
+                // elevation throws a grey smudge past the pill's sides and bottom on video.
+                float elevation = 3f * density * style.shadow;
                 bar.setElevation(elevation);
                 lens.setElevation(elevation + 0.1f);
                 bar.invalidateOutline();
@@ -880,13 +880,14 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     }
 
     /**
-     * Content scrolls beneath the glass so the pill blurs what's behind it. Reels used to keep
-     * its native insets and stop above the bar, which left the pill floating over the black
-     * window background. With clear glass on Reels the reel runs full-bleed under the pill like
-     * iOS; its bottom-anchored controls then sit lower, behind the pill's ends.
+     * Content scrolls beneath the glass so the pill blurs what's behind it. Reels is the
+     * exception: its caption and controls are anchored to the page's bottom edge, so running
+     * full-bleed under the pill put them behind it (only their tops showed). On Reels the page
+     * stops at the pill's top like the stock bar; clear glass over the video still comes from
+     * the reduced tint, just without the video bleeding behind the pill.
      */
     private boolean contentBehindBar() {
-        return extendContent && (!isReelsSelected() || LiquidGlassNavBar.reelsClearGlass());
+        return extendContent && !isReelsSelected();
     }
 
     /** False while Instagram hides the bar (gone, collapsed or slid off screen). */
@@ -932,24 +933,6 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 relaidOut = true;
             }
             clipWhileBarHidden(child);
-        }
-    }
-
-    /**
-     * iOS-style tab switch: the incoming page fades in from a slight shrink instead of popping
-     * in flat. Animates the managed containers (visual transform only; layout is untouched).
-     * Rapid re-taps just restart the pulse from the same starting scale/alpha.
-     */
-    private void pulseContentIn() {
-        for (View v : new java.util.ArrayList<>(managedContent.keySet())) {
-            v.animate().cancel();
-            v.setAlpha(0.85f);
-            v.setScaleX(0.97f);
-            v.setScaleY(0.97f);
-            v.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                    .setDuration(240)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                    .start();
         }
     }
 

@@ -24,6 +24,7 @@ final class LocalPlus {
             "107913::28", "107913::29", "107913::30", "107913::31", // ...support per surface
             "107913::45", // story peeks: is_freemium_enabled
             "117726::0", // message peek: enabled
+            "117726::2", // message peek: nux enabled
             "107820::0", // story viewer search
             "106589::0", "106589::4", "106589::12", // unlimited audience lists
             "107371::24", "107371::37", // super like (and its freemium gate)
@@ -31,6 +32,11 @@ final class LocalPlus {
             "122692::0", // Plus bio font
             "125004", "125481::2", // Plus story and chat fonts
             "117741::0" // custom app icon
+    };
+
+    /** Gates that must read false for the features above to show without an upsell. */
+    private static final String[] DISABLED = {
+            "117726::1" // message peek: upsell enabled
     };
 
     /** Pairs of config id and value: generous local quotas so the freemium limits never bite. */
@@ -45,6 +51,7 @@ final class LocalPlus {
 
     static void apply(Map<String, Boolean> booleans, Map<String, Long> longs) {
         for (String code : ENABLED) booleans.put(code, true);
+        for (String code : DISABLED) booleans.put(code, false);
         for (int i = 0; i < LONG_FLAGS.length; i += 2) {
             longs.put(LONG_FLAGS[i], Long.parseLong(LONG_FLAGS[i + 1]));
         }
