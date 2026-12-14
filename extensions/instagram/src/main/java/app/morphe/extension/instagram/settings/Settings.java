@@ -126,7 +126,7 @@ public class Settings {
     public static final BooleanSetting GLASS_SHARE_BUTTONS = new BooleanSetting("glass_look_share_buttons", true, NOT_REQUIRED);
     public static final BooleanSetting GLASS_COMMENTS = new BooleanSetting("liquid_glass_comments", true, NOT_REQUIRED);
     public static final BooleanSetting GLASS_COMMENTS_FIELD = new BooleanSetting("glass_look_comments_field", true, NOT_REQUIRED);
-    public static final StringSetting GLASS_BLUR_RADIUS = new StringSetting("liquid_glass_blur_radius", "4", NOT_REQUIRED);
+    public static final StringSetting GLASS_BLUR_RADIUS = new StringSetting("liquid_glass_blur_radius", "16", NOT_REQUIRED);
     public static final StringSetting GLASS_REFRACTION = new StringSetting("liquid_glass_refraction", "60", NOT_REQUIRED);
     public static final StringSetting GLASS_OPACITY = new StringSetting("liquid_glass_opacity", "55", NOT_REQUIRED);
     public static final StringSetting GLASS_TINT = new StringSetting("liquid_glass_tint", "0", NOT_REQUIRED);

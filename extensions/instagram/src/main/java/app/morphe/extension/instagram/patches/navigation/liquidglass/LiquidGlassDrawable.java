@@ -705,7 +705,7 @@ final class LiquidGlassDrawable extends Drawable {
 
     /**
      * The edge as on iOS Instagram. Light mode: a crisp white line all around. Dark mode: a
-     * fine light line, brighter along the bottom than the top, and a soft glow rising inside
+     * fine light line, brightest along the top edge, and a soft glow rising inside
      * from the bottom edge.
      */
     private void drawRim(Canvas canvas, float radius) {
@@ -718,9 +718,9 @@ final class LiquidGlassDrawable extends Drawable {
                         Color.argb(0, 0xFF, 0xFF, 0xFF), Color.argb(rimAlpha(0x1C), 0xFF, 0xFF, 0xFF),
                         Shader.TileMode.CLAMP);
                 rimShader = new LinearGradient(0, 0, 0, 1,
-                        new int[]{Color.argb(rimAlpha(0x48), 0xFF, 0xFF, 0xFF),
+                        new int[]{Color.argb(rimAlpha(0xA6), 0xFF, 0xFF, 0xFF),
                                 Color.argb(rimAlpha(0x0C), 0xFF, 0xFF, 0xFF),
-                                Color.argb(rimAlpha(0x66), 0xFF, 0xFF, 0xFF)},
+                                Color.argb(rimAlpha(0x33), 0xFF, 0xFF, 0xFF)},
                         new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
             }
             shaderMatrix.setScale(1f, glow);

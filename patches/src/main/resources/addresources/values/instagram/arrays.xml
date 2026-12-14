@@ -327,10 +327,10 @@
     <string-array name="piko_array_glass_blur_radius">
         <item>0 dp (Off)</item>
         <item>2 dp (Clear)</item>
-        <item>4 dp (Default)</item>
+        <item>4 dp</item>
         <item>8 dp</item>
-        <item>12 dp (Frosted)</item>
-        <item>16 dp</item>
+        <item>12 dp</item>
+        <item>16 dp (Frosted, default)</item>
         <item>24 dp</item>
     </string-array>
     <string-array name="piko_array_glass_blur_radius_val">

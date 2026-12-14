@@ -76,7 +76,7 @@ public final class NavbarStyle {
 
     private NavbarStyle(int version) {
         this.version = version;
-        blurDp = intPref(Settings.GLASS_BLUR_RADIUS, 0, 40, 4);
+        blurDp = intPref(Settings.GLASS_BLUR_RADIUS, 0, 40, 16);
         refraction = intPref(Settings.GLASS_REFRACTION, 0, 100, 60) / 100f;
         opacity = intPref(Settings.GLASS_OPACITY, 0, 100, 55) / 100f;
         vibrancy = 1.25f;
@@ -99,7 +99,7 @@ public final class NavbarStyle {
 
         solid = SharedPref.getBooleanPref(Settings.GLASS_SOLID);
         southstar21 = !solid && SharedPref.getBooleanPref(Settings.GLASS_SOUTHSTAR21_STYLE);
-        glassyPill = false;
+        glassyPill = !solid;
         glassWhileDragging = !solid;
         edgeColors = 0.50f;
         haptics = SharedPref.getBooleanPref(Settings.GLASS_HAPTICS);
