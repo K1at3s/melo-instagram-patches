@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-14T02:46:10",
-  "description": "Melo v0.1.6-dev.2 (Pre-release) for Instagram 458.0.0.58.163 (Morphe Patcher 2.8.2)\n\n- Fixed `ReelsOverlayLifter` detecting `bottom_sheet_container` as permanently open (switched to `layout_container_bottom_sheet`'s active sheet child) so Reels captions, UFI icons, and seekbar stay cleanly above the floating pill\n- Added stock vertical centering compensation (`placePageMedia`) for `SimpleVideoLayout` and its cover when **Blur under Reels** is active, preventing shorter Reels from shifting downwards",
-  "download_url": "https://github.com/kuntal-devrat/Melo/releases/download/v0.1.6-dev.2/patches-0.1.6-dev.2.mpp",
+  "created_at": "2026-12-14T06:53:27",
+  "description": "Melo v0.1.6 (Release) for Instagram 458.0.0.58.163 (Morphe Patcher 2.8.2)\n\n- Added **App lock** patch (`Melo Settings > Security`) with fingerprint, face, or screen lock authentication on launch/resume, configurable re-lock timeout (`Right away`, `1`, `5`, `15` min), and hidden recent-apps previews\n- Fixed **Custom color for Notes text & bubble** music Note playback button (`music_note_playback_button_compose_view`) and equalizer/accessory tinting when custom colors are active without first selecting a built-in Instagram preset (fixes `#1`)\n- Added **Bottom edge blur** toggle and Liquid Glass style selector in **Customize Liquid Glass**, keeping Reels viewport & overlays native (`ReelsOverlayLifter` removed)\n- Added account-risk confirmation prompt and README notice for **Custom color for Notes text & bubble**\n- Added **`dev` pre-release channel** support alongside `main` stable releases",
+  "download_url": "https://github.com/kuntal-devrat/Melo/releases/download/v0.1.6/patches-0.1.6.mpp",
   "signature_download_url": "",
-  "version": "0.1.6-dev.2"
+  "version": "0.1.6"
 }
