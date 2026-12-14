@@ -1,6 +1,7 @@
 package app.morphe.extension.instagram.patches.devFlags;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
 
@@ -19,6 +20,15 @@ public class LocalPlusTest {
         assertEquals(Boolean.TRUE, booleans.get("107913::0")); // story peeks
         assertEquals(Boolean.TRUE, booleans.get("117726::0")); // message peek
         assertEquals(Boolean.FALSE, booleans.get("117726::1")); // message peek upsell off
+        assertEquals(Boolean.TRUE, booleans.get("136813::0")); // read-only mode on
+        assertEquals(Boolean.FALSE, booleans.get("136813::2")); // read-only plus benefit gate off
+        assertEquals(Boolean.FALSE, booleans.get("136688::18")); // message peek orbit off
+        assertEquals(Boolean.TRUE, booleans.get("136688::19")); // disable IG Plus orbit
+        assertEquals(Boolean.FALSE, booleans.get("127659::0")); // upsell migration off
+        assertEquals(Boolean.FALSE, booleans.get("127659::8")); // message peek context menu upsell off
+        assertEquals(Boolean.FALSE, booleans.get("158827::1")); // story peek server freemium off
+        assertNull(booleans.get("125004")); // never force universal id that enables 125004::0 upsell
+        assertEquals(Boolean.FALSE, booleans.get("125004::0")); // story fonts upsell off
         assertEquals(Long.valueOf(100), longs.get("106589::2"));
     }
 }

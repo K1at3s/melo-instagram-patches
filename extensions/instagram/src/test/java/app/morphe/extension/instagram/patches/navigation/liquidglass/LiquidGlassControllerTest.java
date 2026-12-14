@@ -188,4 +188,69 @@ public class LiquidGlassControllerTest {
         bar.removeCallbacks(null);
         controller.destroy();
     }
+
+    @Test
+    public void foreignHorizontalPaddingChangeDoesNotGrowBottomPaddingOrBarHeight() {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
+        Activity activity = controller.get();
+        activity.getResources().getDisplayMetrics().density = 2f;
+
+        FrameLayout root = new FrameLayout(activity);
+        LinearLayout bar = new LinearLayout(activity);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        View tab = new View(activity);
+        tab.setSelected(true);
+        bar.addView(tab, new LinearLayout.LayoutParams(120, 96));
+        bar.setPadding(0, 0, 0, 0);
+
+        root.addView(bar, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, 96, Gravity.BOTTOM));
+        activity.setContentView(root);
+        controller.visible();
+
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+
+        LiquidGlassController glassController = new LiquidGlassController(bar, null, true);
+        glassController.install();
+        glassController.onPreDraw();
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+        glassController.onPreDraw();
+
+        int settledHeight = bar.getHeight();
+        int settledPadBottom = bar.getPaddingBottom();
+
+        // Simulate Instagram touching horizontal padding while keeping our paddingBottom intact.
+        bar.setPadding(0, bar.getPaddingTop(), 0, bar.getPaddingBottom());
+        glassController.onPreDraw();
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+
+        assertEquals(settledHeight, bar.getHeight());
+        assertEquals(settledPadBottom, bar.getPaddingBottom());
+        bar.removeCallbacks(null);
+        controller.destroy();
+    }
+
+    @Test
+    public void scrollHideNavPauseResetsTranslationImmediately() {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
+        Activity activity = controller.get();
+        View bar = new View(activity);
+        bar.setTranslationY(80f);
+
+        ScrollHideNav hide = new ScrollHideNav(bar);
+        hide.setPaused(true);
+        assertEquals(0f, bar.getTranslationY(), 0.001f);
+        assertFalse(hide.isSliding());
+        controller.destroy();
+    }
 }

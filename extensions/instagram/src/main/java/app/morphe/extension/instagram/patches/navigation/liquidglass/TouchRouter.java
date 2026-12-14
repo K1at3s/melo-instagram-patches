@@ -89,7 +89,6 @@ final class TouchRouter implements InvocationHandler {
     boolean dispatchTouchEvent(MotionEvent event) {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
-            if (onFingerDown != null) onFingerDown.run();
             tracking = false;
             dragging = false;
             lens.claimedDown = false;
@@ -102,6 +101,8 @@ final class TouchRouter implements InvocationHandler {
                 tracking = true;
                 downX = localX(event);
                 lens.beginPress(downX);
+            } else if (onFingerDown != null) {
+                onFingerDown.run();
             }
             return handled;
         }

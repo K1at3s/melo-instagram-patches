@@ -40,15 +40,25 @@ public class DeveloperOptionsItem {
         this.paramId = this.getParamId(mobileConfigSpecifier);
     }
 
-    // The helper class is obfuscated and renamed between Instagram versions: X.0B3D on older
-    // builds, X.07z5 on 458 (its static A00(J)I is the one Instagram itself logs as "config_id").
-    private static final String[] UNIVERSAL_ID_HELPER_CLASSES = {"X.07z5", "X.0B3D"};
+    // Patched at build time by developerOptionsEntity (changeFirstString replaces the first
+    // string literal in getUniversalIdHelperClass with the APK's actual helper class).
+    private static final String[] UNIVERSAL_ID_HELPER_FALLBACKS = {"X.07z5", "X.0B3D"};
 
     private Class<?> getUniversalIdHelperClass() throws Exception {
         Class<?> cached = universalIdHelperClassCache;
         if (cached != null) return cached;
 
-        for (String name : UNIVERSAL_ID_HELPER_CLASSES) {
+        String primary = "X.07z5";
+        try {
+            Class<?> resolved = Class.forName(primary);
+            universalIdHelperClassCache = resolved;
+            return resolved;
+        } catch (ClassNotFoundException ignored) {
+            // Fall through to known names.
+        }
+
+        for (String name : UNIVERSAL_ID_HELPER_FALLBACKS) {
+            if (name.equals(primary)) continue;
             try {
                 Class<?> resolved = Class.forName(name);
                 universalIdHelperClassCache = resolved;
@@ -57,7 +67,7 @@ public class DeveloperOptionsItem {
                 // Try the next known name for this Instagram version.
             }
         }
-        throw new ClassNotFoundException("No universal id helper class found");
+        throw new ClassNotFoundException(primary);
     }
 
     public String getUniversalId(long mobileConfigSpecifier) {

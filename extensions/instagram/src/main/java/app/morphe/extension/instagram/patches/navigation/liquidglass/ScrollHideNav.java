@@ -33,7 +33,9 @@ final class ScrollHideNav {
     private long lastScrollUptime;
     private boolean springing;
     /** Finger lifted: spring home and ignore momentum scrolls until the next touch down. */
-    private boolean released;
+    private boolean released = true;
+    /** Paused on full-screen pager tabs like Reels where the bar stays anchored. */
+    private boolean paused;
 
     ScrollHideNav(View... targets) {
         this.targets = targets;
@@ -43,22 +45,38 @@ final class ScrollHideNav {
         scan(root);
     }
 
+    void setPaused(boolean paused) {
+        if (this.paused == paused) return;
+        this.paused = paused;
+        if (paused) {
+            released = true;
+            springing = false;
+            translation = 0f;
+            for (View t : targets) {
+                if (t == null) continue;
+                t.animate().cancel();
+                if (t.getTranslationY() != 0f) t.setTranslationY(0f);
+            }
+        } else {
+            // Re-baseline offsets on resume so a tab switch doesn't look like a huge scroll delta.
+            lastOffsets.clear();
+        }
+    }
+
+    /** True while this helper itself is sliding or springing the bar (not Instagram hiding it). */
+    boolean isSliding() {
+        return translation > 0f || springing;
+    }
+
     void scan(View v) {
         if (v == null || hooked.put(v, Boolean.TRUE) != null) return;
 
-        if (isRecyclerView(v)) {
+        if (isRecyclerView(v) && !isViewPagerChild(v)) {
             Method m = findOffsetMethod(v.getClass());
             if (m != null) {
                 recyclerViews.put(v, Boolean.TRUE);
                 offsetMethods.put(v, m);
                 lastOffsets.put(v, safeOffset(m, v));
-            } else {
-                try { v.setOnScrollChangeListener((vv, sx, sy, osx, osy) -> onScrollDy(sy - osy)); } catch (Throwable ignored) {}
-            }
-        } else if (v.canScrollVertically(-1) || v.canScrollVertically(1)) {
-            try {
-                v.setOnScrollChangeListener((vv, sx, sy, osx, osy) -> onScrollDy(sy - osy));
-            } catch (Throwable ignored) {
             }
         }
 
@@ -70,6 +88,7 @@ final class ScrollHideNav {
 
     /** Called every pre-draw from LiquidGlassController. */
     void poll() {
+        if (paused) return;
         int bestDy = 0;
         for (java.util.Map.Entry<View, Boolean> e : recyclerViews.entrySet()) {
             View rv = e.getKey();
@@ -91,7 +110,7 @@ final class ScrollHideNav {
     }
 
     private void onScrollDy(int dy) {
-        if (dy == 0) return;
+        if (paused || dy == 0) return;
         if (released) {
             // Finger is off: momentum must not drag the bar back down while it springs home
             // (iOS springs back on release, momentum unseen). Next touch down re-arms follow.
@@ -152,6 +171,15 @@ final class ScrollHideNav {
         View first = firstTarget();
         if (first == null || first.getHeight() <= 0) return dp(first, 64);
         return first.getHeight() + dp(first, 16);
+    }
+
+    private static boolean isViewPagerChild(View v) {
+        android.view.ViewParent parent = v.getParent();
+        if (parent == null) return false;
+        for (Class<?> c = parent.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            if ("androidx.viewpager2.widget.ViewPager2".equals(c.getName())) return true;
+        }
+        return false;
     }
 
     private static boolean isRecyclerView(View v) {

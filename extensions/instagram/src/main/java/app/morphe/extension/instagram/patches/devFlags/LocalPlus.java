@@ -25,18 +25,44 @@ final class LocalPlus {
             "107913::45", // story peeks: is_freemium_enabled
             "117726::0", // message peek: enabled
             "117726::2", // message peek: nux enabled
+            "117726::3", // message peek: nav logging suppression
+            "136813::0", // aura read-only mode (message peek viewer): is_enabled
+            "136688::19", // subs_entrypoint_experience_rollout::disable_ig_plus_orbit_android
             "107820::0", // story viewer search
             "106589::0", "106589::4", "106589::12", // unlimited audience lists
             "107371::24", "107371::37", // super like (and its freemium gate)
             "119699::0", "119701::0", // silent post to profile / highlights
             "122692::0", // Plus bio font
-            "125004", "125481::2", // Plus story and chat fonts
+            "125004::1", "125004::2", // Plus story fonts (keep 125004::0 upsell off)
+            "125481::2", "125481::3", // Plus chat fonts
             "117741::0" // custom app icon
     };
 
-    /** Gates that must read false for the features above to show without an upsell. */
+    /** Gates that must read false for the features above to open directly without an upsell. */
     private static final String[] DISABLED = {
-            "117726::1" // message peek: upsell enabled
+            "117726::1", // message peek: upsell enabled
+            "136813::2", // aura read-only mode: is_plus_benefit
+            "136688::18", // subs_entrypoint_experience_rollout::direct_message_peek_use_orbit_android
+            "136688::21", // subs_entrypoint_experience_rollout::custom_lists_inline_use_orbit_android
+            "136688::22", // subs_entrypoint_experience_rollout::story_fonts_use_orbit_android
+            "136688::47", // subs_entrypoint_experience_rollout::silent_post_to_profile_use_orbit_android
+            "127659::0", // ig_consumer_subs_android_upsell_migration::is_enabled
+            "127659::1", "127659::2", "127659::3", "127659::4", "127659::5", "127659::6",
+            "127659::7", "127659::8", "127659::9", "127659::10", "127659::11", "127659::12",
+            "127659::13", "127659::14", "127659::15", "127659::16", "127659::17", "127659::18",
+            "127659::20", "127659::27", "127659::28", "127659::29", "127659::30", "127659::31",
+            "127659::32", "127659::33", // migrated IG Plus upsell entrypoints (incl. direct_message_peek_context_menu_enabled)
+            "158827::0", // freemium server quota: superheart (stay on local quota)
+            "158827::1", // freemium server quota: story peek (stay on local quota)
+            "107913::13", "107913::20", "107913::23", "107913::32", "107913::33", "107913::34",
+            "107913::35", "107913::36", "107913::37", "107913::38", "107913::43", "107913::52", // story peek upsells
+            "106589::6", // unlimited audience lists: upsell
+            "107371::20", // super like: upsell
+            "117741::3", "117741::5", // custom app icon: upsell & reset on revocation
+            "119699::2", "119701::2", // silent post: upsells
+            "122692::1", "122692::3", // bio font: upsells
+            "125004::0", // story fonts: upsell
+            "125481::0" // chat fonts: upsell
     };
 
     /** Pairs of config id and value: generous local quotas so the freemium limits never bite. */
