@@ -865,11 +865,13 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     }
 
     /**
-     * Reels keeps its native insets and stops cleanly above the tab bar so overlays, playback
-     * controls, swiping, and comments stay untouched. Everywhere else content scrolls beneath the glass.
+     * Content scrolls beneath the glass so the pill blurs what's behind it. Reels used to keep
+     * its native insets and stop above the bar, which left the pill floating over the black
+     * window background. With clear glass on Reels the reel runs full-bleed under the pill like
+     * iOS; its bottom-anchored controls then sit lower, behind the pill's ends.
      */
     private boolean contentBehindBar() {
-        return extendContent && !isReelsSelected();
+        return extendContent && (!isReelsSelected() || LiquidGlassNavBar.reelsClearGlass());
     }
 
     /** False while Instagram hides the bar (gone, collapsed or slid off screen). */

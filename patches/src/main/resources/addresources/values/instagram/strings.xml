@@ -224,7 +224,7 @@
     <string name="piko_glass_reels_full_screen">Full screen Reels</string>
     <string name="piko_glass_reels_full_screen_desc">Extends portrait Reels behind the status bar</string>
     <string name="piko_glass_reels_clear_glass">Clearer glass on Reels</string>
-    <string name="piko_glass_reels_clear_glass_desc">Makes the pill clearer while watching Reels</string>
+    <string name="piko_glass_reels_clear_glass_desc">Runs Reels full-bleed under the pill, like iOS, so the glass blurs the video instead of showing black</string>
     <string name="piko_glass_solid_reels">Reels behind solid bar</string>
     <string name="piko_glass_solid_reels_desc">Lifts Reels captions and seekbar over the solid pill bar</string>
     <string name="piko_glass_share_menu">Glass share menu</string>
