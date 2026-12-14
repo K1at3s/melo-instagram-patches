@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-14T02:01:08",
-  "description": "Melo v0.1.6-dev.1 (Pre-release) for Instagram 458.0.0.58.163 (Morphe Patcher 2.8.2)\n\n- Added **`dev` pre-release channel** with GitHub pre-release workflow (`v*-dev.*`) and automated `dev -> main` draft PR tracking\n- Added **Bottom edge blur** toggle under **Melo Settings > Appearance > Liquid Glass navigation bar > Customize Liquid Glass** (ON by default) to turn the progressive blur band around the floating pill bar on or off\n- Restored **Blur under Reels** (`GLASS_REELS_BLUR`): extends scrolling Reels cleanly beneath the floating pill bar instead of a black bottom bar, using translation-only `ReelsOverlayLifter` for captions, UFI, and seekbar (resets cleanly while comments or bottom sheets are open)",
-  "download_url": "https://github.com/kuntal-devrat/Melo/releases/download/v0.1.6-dev.1/patches-0.1.6-dev.1.mpp",
+  "created_at": "2026-12-14T02:46:10",
+  "description": "Melo v0.1.6-dev.2 (Pre-release) for Instagram 458.0.0.58.163 (Morphe Patcher 2.8.2)\n\n- Fixed `ReelsOverlayLifter` detecting `bottom_sheet_container` as permanently open (switched to `layout_container_bottom_sheet`'s active sheet child) so Reels captions, UFI icons, and seekbar stay cleanly above the floating pill\n- Added stock vertical centering compensation (`placePageMedia`) for `SimpleVideoLayout` and its cover when **Blur under Reels** is active, preventing shorter Reels from shifting downwards",
+  "download_url": "https://github.com/kuntal-devrat/Melo/releases/download/v0.1.6-dev.2/patches-0.1.6-dev.2.mpp",
   "signature_download_url": "",
-  "version": "0.1.6-dev.1"
+  "version": "0.1.6-dev.2"
 }
