@@ -278,7 +278,7 @@ final class LiquidGlassDrawable extends Drawable {
 
     private boolean overMedia;
     /** Over Reels the Opacity setting is scaled down by this much. */
-    private static final float MEDIA_TINT_SCALE = 0.4f;
+    private static final float MEDIA_TINT_SCALE = 0.75f;
 
     void setHostColorHint(Integer color) {
         hostColorHint = color;

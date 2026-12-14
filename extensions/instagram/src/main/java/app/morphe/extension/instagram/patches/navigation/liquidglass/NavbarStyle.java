@@ -86,9 +86,9 @@ public final class NavbarStyle {
         shadow = 0.50f;
         int tintIndex = intPref(Settings.GLASS_TINT, 0, TINT_COLORS.length - 1, 0);
         tint = TINT_COLORS[tintIndex];
-        heightDp = intPref(Settings.GLASS_PILL_HEIGHT, 48, 84, 52);
-        sideMarginDp = intPref(Settings.GLASS_SIDE_MARGIN, 0, 60, 22);
-        bottomGapDp = 8;
+        heightDp = intPref(Settings.GLASS_PILL_HEIGHT, 48, 84, 58);
+        sideMarginDp = intPref(Settings.GLASS_SIDE_MARGIN, 0, 60, 40);
+        bottomGapDp = 18;
         roundness = intPref(Settings.GLASS_ROUNDNESS, 10, 100, 100) / 100f;
         tabInsetDp = 10;
         selectionShade = 1.0f;
