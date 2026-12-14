@@ -397,33 +397,33 @@
     </string-array>
 
     <string-array name="piko_array_glass_height">
-        <item>52 dp (Default)</item>
-        <item>58 dp</item>
-        <item>64 dp</item>
-        <item>72 dp (Tall)</item>
-        <item>80 dp</item>
+        <item>52 dp</item>
+        <item>60 dp (Default)</item>
+        <item>68 dp</item>
+        <item>76 dp</item>
+        <item>84 dp (Tall)</item>
     </string-array>
     <string-array name="piko_array_glass_height_val">
         <item>52</item>
-        <item>58</item>
-        <item>64</item>
-        <item>72</item>
-        <item>80</item>
+        <item>60</item>
+        <item>68</item>
+        <item>76</item>
+        <item>84</item>
     </string-array>
 
     <string-array name="piko_array_glass_side_margin">
-        <item>8 dp (Wide)</item>
-        <item>16 dp</item>
-        <item>22 dp</item>
-        <item>32 dp</item>
+        <item>8 dp (Widest)</item>
+        <item>14 dp</item>
+        <item>22 dp (Default)</item>
+        <item>30 dp</item>
         <item>40 dp</item>
-        <item>54 dp (Narrow, default)</item>
+        <item>54 dp (Narrow)</item>
     </string-array>
     <string-array name="piko_array_glass_side_margin_val">
         <item>8</item>
-        <item>16</item>
+        <item>14</item>
         <item>22</item>
-        <item>32</item>
+        <item>30</item>
         <item>40</item>
         <item>54</item>
     </string-array>

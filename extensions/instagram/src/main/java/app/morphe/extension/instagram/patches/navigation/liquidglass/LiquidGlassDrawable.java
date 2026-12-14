@@ -655,7 +655,7 @@ final class LiquidGlassDrawable extends Drawable {
         // a glare across the rounded ends.
         shader.setFloatUniform("edgeClear", dark ? style.edgeClarity : 0f);
         shader.setFloatUniform("edgeWidth", 3.5f * density);
-        shader.setFloatUniform("sideGlare", dark ? 0f : style.glare);
+        shader.setFloatUniform("sideGlare", dark ? 0f : style.glare * 0.4f);
         int material = materialColor(255);
         tintR = Color.red(material) / 255f;
         tintG = Color.green(material) / 255f;
@@ -742,7 +742,8 @@ final class LiquidGlassDrawable extends Drawable {
         } else {
             rimPaint.setStrokeWidth(Math.max(1f, 0.8f * density));
             rimPaint.setShader(null);
-            rimPaint.setColor(Color.argb(rimAlpha(0xF2), 0xFF, 0xFF, 0xFF));
+            // Soft light-mode edge; iOS Instagram's line is bright but not pure white.
+            rimPaint.setColor(Color.argb(rimAlpha(0xC8), 0xFF, 0xFF, 0xFF));
         }
         float half = rimPaint.getStrokeWidth() / 2f;
         rimRect.set(pill.left + half, pill.top + half, pill.right - half, pill.bottom - half);

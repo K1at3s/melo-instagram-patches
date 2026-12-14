@@ -56,7 +56,8 @@ public class LiquidGlassControllerTest {
     @Test
     public void defaultStyleMatchesFloatingClearPreferences() {
         NavbarStyle style = NavbarStyle.get();
-        assertEquals(52, style.heightDp);
+        assertEquals(60, style.heightDp);
+        assertEquals(22, style.sideMarginDp);
         assertEquals(0.55f, style.opacity, 0.001f);
         assertFalse(style.tiltLight);
         assertFalse(SharedPref.getBooleanPref(Settings.GLASS_REELS_FULL_SCREEN));
@@ -110,8 +111,8 @@ public class LiquidGlassControllerTest {
                 View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
         decor.layout(0, 0, 400, 1000);
 
-        // 52dp pill (104px) + 18dp gap (36px) + 100px system nav inset = 240px total height.
-        assertEquals(240, bar.getHeight());
+        // 60dp pill (120px) + 18dp gap (36px) + 100px system nav inset = 256px total height.
+        assertEquals(256, bar.getHeight());
         assertTrue("Expected bar paddingBottom (" + bar.getPaddingBottom() + ") to clear 100px nav inset + gap",
                 bar.getPaddingBottom() >= 136);
         bar.removeCallbacks(null);
