@@ -6,9 +6,11 @@ package app.morphe.extension.instagram.patches.navigation.liquidglass;
 
 import android.content.Context;
 import android.graphics.RectF;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.widget.FrameLayout;
 
 import androidx.annotation.Nullable;
 
@@ -22,18 +24,24 @@ import java.util.WeakHashMap;
 import app.morphe.extension.instagram.patches.reels.ReelSeekTouch;
 
 /**
- * Keeps Reels bottom controls (captions, UFI actions, legibility gradient, and seekbar) lifted
- * cleanly above the floating Liquid Glass pill when {@code Blur under Reels} extends the Reels
- * container behind the navbar.
+ * Keeps Reels video centering and bottom controls (captions, UFI actions, legibility gradient,
+ * and seekbar) aligned when {@code Blur under Reels} removes the black bottom slab beneath the
+ * floating pill navbar.
  *
- * <p>Uses {@link View#setTranslationY(float)} strictly on bottom overlay views (never touching
- * {@code clips_viewer_video_layout}, pause/mute controls, layout bounds, or {@code scrollY}) and
- * resets lifts immediately while comments or bottom sheets shrink the video.
+ * <ul>
+ *   <li>Recovers stock vertical centering on {@code SimpleVideoLayout} (and its sibling cover) via
+ *       {@code bottomMargin = min(slot, room - height) / 2} without scaling or zooming video.</li>
+ *   <li>Lifts bottom overlay hosts ({@code clips_media_info_component}, {@code clips_ufi_component},
+ *       legibility gradient, and {@code #scrubber} host) strictly via {@code setTranslationY(-liftPx)}.</li>
+ *   <li>Detects open bottom sheets cleanly via {@code layout_container_bottom_sheet}'s active sheet
+ *       child (and shrunk {@code clips_viewer_video_layout}), resetting lifts while open.</li>
+ * </ul>
  */
 public final class ReelsOverlayLifter {
     private static final float GAP_ABOVE_PILL_DP = 4f;
     private static final float SCALE_EPSILON = 0.99f;
     private static final float TRANSLATION_EPSILON = 4f;
+    static final String SIMPLE_VIDEO_LAYOUT = "com.instagram.ui.simplevideolayout.SimpleVideoLayout";
 
     private static final Map<View, Float> PAGE_LIFTS = new WeakHashMap<>();
     private static final Map<View, Boolean> LIFTED_TARGETS = new WeakHashMap<>();
@@ -47,12 +55,14 @@ public final class ReelsOverlayLifter {
     private final int gradientId;
     private final int scrubberId;
     private final int pauseMuteId;
-    private final int bottomSheetId;
+    private final int bottomSheetPanelId;
     private final int expandedTouchId;
 
     private final int[] location = new int[2];
     private final WeakHashMap<View, PageCache> pageCaches = new WeakHashMap<>();
     private final WeakHashMap<View, Boolean> trackedTargets = new WeakHashMap<>();
+    private final WeakHashMap<ViewGroup.LayoutParams, Integer> mediaBaseMargins = new WeakHashMap<>();
+    private final List<View> mediaScratch = new ArrayList<>(4);
     private WeakReference<ViewGroup> pagerRef;
 
     private static final class PageCache {
@@ -62,6 +72,7 @@ public final class ReelsOverlayLifter {
         @Nullable View infoTarget;
         @Nullable View ufiTarget;
         @Nullable View sharedInfoHost;
+        @Nullable View scrubber;
         @Nullable View scrubberHost;
         @Nullable View gradient;
         @Nullable View expandedTouch;
@@ -72,8 +83,9 @@ public final class ReelsOverlayLifter {
             }
             if (isDetached(videoLayout) || isDetached(pauseMute)
                     || isDetached(infoTarget) || isDetached(ufiTarget)
-                    || isDetached(sharedInfoHost) || isDetached(scrubberHost)
-                    || isDetached(gradient) || isDetached(expandedTouch)) {
+                    || isDetached(sharedInfoHost) || isDetached(scrubber)
+                    || isDetached(scrubberHost) || isDetached(gradient)
+                    || isDetached(expandedTouch)) {
                 return true;
             }
             return (infoTarget == null && sharedInfoHost == null) || scrubberHost == null;
@@ -95,12 +107,18 @@ public final class ReelsOverlayLifter {
         this.gradientId = LiquidGlassNavBar.findId(ctx, "clips_bottom_legibility_gradient_component");
         this.scrubberId = LiquidGlassNavBar.findId(ctx, "scrubber");
         this.pauseMuteId = LiquidGlassNavBar.findId(ctx, "clips_pause_and_mute_component");
-        this.bottomSheetId = LiquidGlassNavBar.findId(ctx, "bottom_sheet_container");
+        this.bottomSheetPanelId = LiquidGlassNavBar.findId(ctx, "layout_container_bottom_sheet");
         this.expandedTouchId = LiquidGlassNavBar.findId(ctx, "clips_expanded_touch_view");
     }
 
     static float computeLiftPx(int pagerBottomInWindow, int pillTopInWindow, int gapAbovePillPx) {
         return Math.max(0f, pagerBottomInWindow - (pillTopInWindow - gapAbovePillPx));
+    }
+
+    static int computeMediaMarginPx(int slotPx, int roomPx, int heightPx, int gravity) {
+        if (slotPx <= 0 || heightPx <= 0 || roomPx <= 0) return 0;
+        if ((gravity & Gravity.VERTICAL_GRAVITY_MASK) != Gravity.CENTER_VERTICAL) return 0;
+        return Math.max(0, Math.min(slotPx, roomPx - heightPx)) / 2;
     }
 
     /**
@@ -120,40 +138,40 @@ public final class ReelsOverlayLifter {
         return 0f;
     }
 
-    void update(boolean active, ViewGroup bar, RectF pill) {
-        if (!active || pagerId == 0 || bar == null || pill == null || bar.getHeight() <= 0) {
-            resetAll();
-            return;
+    /** @return true if any layout params margin was modified requiring a layout pass */
+    boolean update(boolean active, ViewGroup bar, RectF fullPill) {
+        if (!active || pagerId == 0 || bar == null || fullPill == null || bar.getHeight() <= 0) {
+            return resetAll();
         }
         if (isBottomSheetOpen()) {
-            resetAll();
-            return;
+            return resetAll();
         }
         ViewGroup pager = findPager();
         if (pager == null || !pager.isShown() || pager.getHeight() <= 0) {
-            resetAll();
-            return;
+            return resetAll();
         }
 
         pager.getLocationInWindow(location);
-        int pagerBottomInWindow = location[1] + pager.getHeight() - pager.getPaddingBottom();
+        int stablePagerTop = location[1] - Math.round(pager.getTranslationY());
+        int pagerBottomInWindow = stablePagerTop + pager.getHeight() - pager.getPaddingBottom();
 
         bar.getLocationInWindow(location);
         int stableBarTop = location[1] - Math.round(bar.getTranslationY());
-        int pillTopInWindow = stableBarTop + Math.round(pill.top);
+        int pillTopInWindow = stableBarTop + Math.round(fullPill.top);
         int gapPx = Math.round(GAP_ABOVE_PILL_DP * density);
 
         float liftPx = computeLiftPx(pagerBottomInWindow, pillTopInWindow, gapPx);
         if (liftPx <= 0.5f) {
-            resetAll();
-            return;
+            return resetAll();
         }
 
         ViewGroup rv = findPagerRecycler(pager);
         if (rv == null) {
-            resetAll();
-            return;
+            return resetAll();
         }
+
+        int slotPx = Math.max(0, pagerBottomInWindow - pillTopInWindow);
+        boolean relaidOut = false;
 
         List<View> activePages = new ArrayList<>(rv.getChildCount());
         List<View> activeStrips = new ArrayList<>(2);
@@ -164,15 +182,21 @@ public final class ReelsOverlayLifter {
             if (page == null) continue;
             PageCache cache = resolvePage(page);
             if (isVideoShrunk(cache.videoLayout)) {
+                relaidOut |= restorePageMedia(page);
                 clearPageLift(page);
                 continue;
             }
             activePages.add(page);
+            relaidOut |= placePageMedia(page, slotPx);
+
             Float prevPageLift = PAGE_LIFTS.get(page);
             boolean pageLiftChanged = prevPageLift == null || Math.abs(prevPageLift - liftPx) > 0.5f;
             PAGE_LIFTS.put(page, liftPx);
 
             collectPageTargets(page, cache, nextTargets);
+            if (cache.scrubber != null && cache.scrubberHost != null) {
+                undoLithoOffset(cache.scrubber, cache.scrubberHost, liftPx);
+            }
             if (cache.expandedTouch != null && pageLiftChanged) {
                 activeStrips.add(cache.expandedTouch);
             }
@@ -199,6 +223,93 @@ public final class ReelsOverlayLifter {
         for (View strip : activeStrips) {
             ReelSeekTouch.refreshStripPlacement(strip);
         }
+        return relaidOut;
+    }
+
+    private boolean placePageMedia(View page, int slotPx) {
+        if (slotPx <= 0) return false;
+        mediaScratch.clear();
+        findMediaViews(page, mediaScratch, 0);
+        boolean changed = false;
+        for (int i = 0; i < mediaScratch.size(); i++) {
+            View v = mediaScratch.get(i);
+            if (!(v.getLayoutParams() instanceof FrameLayout.LayoutParams)
+                    || !(v.getParent() instanceof View)) {
+                continue;
+            }
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+            View parent = (View) v.getParent();
+            int room = parent.getHeight() - parent.getPaddingTop() - parent.getPaddingBottom();
+            if (room <= 0) continue;
+            Integer recorded = mediaBaseMargins.get(lp);
+            int baseBottom = recorded != null ? recorded : lp.bottomMargin;
+            int extra = computeMediaMarginPx(slotPx, room, lp.height, lp.gravity);
+            if (extra > 0) {
+                mediaBaseMargins.put(lp, baseBottom);
+            } else {
+                mediaBaseMargins.remove(lp);
+            }
+            int wantBottom = baseBottom + extra;
+            if (lp.bottomMargin != wantBottom) {
+                lp.bottomMargin = wantBottom;
+                v.setLayoutParams(lp);
+                changed = true;
+            }
+        }
+        mediaScratch.clear();
+        return changed;
+    }
+
+    private boolean restorePageMedia(View page) {
+        if (mediaBaseMargins.isEmpty()) return false;
+        mediaScratch.clear();
+        findMediaViews(page, mediaScratch, 0);
+        boolean changed = false;
+        for (int i = 0; i < mediaScratch.size(); i++) {
+            View v = mediaScratch.get(i);
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (!(lp instanceof ViewGroup.MarginLayoutParams)) continue;
+            Integer baseBottom = mediaBaseMargins.remove(lp);
+            if (baseBottom == null) continue;
+            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+            if (mlp.bottomMargin != baseBottom) {
+                mlp.bottomMargin = baseBottom;
+                v.setLayoutParams(mlp);
+                changed = true;
+            }
+        }
+        mediaScratch.clear();
+        return changed;
+    }
+
+    private static void findMediaViews(View view, List<View> out, int depth) {
+        if (depth > 40 || view.getVisibility() == View.GONE) return;
+        if (SIMPLE_VIDEO_LAYOUT.equals(view.getClass().getName())) {
+            out.add(view);
+            if (view.getParent() instanceof ViewGroup
+                    && view.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams videoLp = (FrameLayout.LayoutParams) view.getLayoutParams();
+                ViewGroup parent = (ViewGroup) view.getParent();
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    View sibling = parent.getChildAt(i);
+                    if (sibling == view
+                            || !(sibling.getLayoutParams() instanceof FrameLayout.LayoutParams)) {
+                        continue;
+                    }
+                    FrameLayout.LayoutParams sibLp = (FrameLayout.LayoutParams) sibling.getLayoutParams();
+                    if (sibLp.height > 0 && sibLp.height == videoLp.height
+                            && sibLp.gravity == videoLp.gravity) {
+                        out.add(sibling);
+                    }
+                }
+            }
+            return;
+        }
+        if (!(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            findMediaViews(group.getChildAt(i), out, depth + 1);
+        }
     }
 
     private void clearPageLift(View page) {
@@ -209,7 +320,19 @@ public final class ReelsOverlayLifter {
         }
     }
 
-    private void resetAll() {
+    private boolean resetAll() {
+        boolean relaidOut = false;
+        if (!mediaBaseMargins.isEmpty()) {
+            ViewGroup pager = findPager();
+            ViewGroup rv = pager != null ? findPagerRecycler(pager) : null;
+            if (rv != null) {
+                for (int i = 0; i < rv.getChildCount(); i++) {
+                    View page = rv.getChildAt(i);
+                    if (page != null) relaidOut |= restorePageMedia(page);
+                }
+            }
+            mediaBaseMargins.clear();
+        }
         if (!PAGE_LIFTS.isEmpty()) {
             List<View> pages = new ArrayList<>(PAGE_LIFTS.keySet());
             PAGE_LIFTS.clear();
@@ -220,11 +343,13 @@ public final class ReelsOverlayLifter {
                 }
             }
         }
-        if (trackedTargets.isEmpty()) return;
-        for (View target : new ArrayList<>(trackedTargets.keySet())) {
-            resetTarget(target);
+        if (!trackedTargets.isEmpty()) {
+            for (View target : new ArrayList<>(trackedTargets.keySet())) {
+                resetTarget(target);
+            }
+            trackedTargets.clear();
         }
-        trackedTargets.clear();
+        return relaidOut;
     }
 
     private void resetTarget(View target) {
@@ -242,6 +367,14 @@ public final class ReelsOverlayLifter {
         }
         trackedTargets.put(target, Boolean.TRUE);
         LIFTED_TARGETS.put(target, Boolean.TRUE);
+    }
+
+    private static void undoLithoOffset(View scrubber, View host, float liftPx) {
+        for (View v = scrubber; v != host && v.getParent() instanceof View; v = (View) v.getParent()) {
+            if (v.getTranslationY() > 0f && Math.abs(v.getTranslationY() - liftPx) <= 2f) {
+                v.setTranslationY(0f);
+            }
+        }
     }
 
     private void collectPageTargets(View page, PageCache cache, Map<View, Boolean> out) {
@@ -287,6 +420,7 @@ public final class ReelsOverlayLifter {
         View ufi = ufiId != 0 ? page.findViewById(ufiId) : null;
         View gradient = gradientId != 0 ? page.findViewById(gradientId) : null;
         View scrubber = scrubberId != 0 ? page.findViewById(scrubberId) : null;
+        cache.scrubber = scrubber;
         cache.expandedTouch = expandedTouchId != 0 ? page.findViewById(expandedTouchId) : null;
 
         View excluded1 = cache.videoLayout;
@@ -294,46 +428,64 @@ public final class ReelsOverlayLifter {
 
         cache.infoTarget = isCleanTarget(page, info, excluded1, excluded2) ? info : null;
         cache.ufiTarget = isCleanTarget(page, ufi, excluded1, excluded2) ? ufi : null;
-        cache.sharedInfoHost = findSharedInfoHost(page, cache.infoTarget, cache.ufiTarget,
-                excluded1, excluded2, gradient, scrubber, cache.expandedTouch);
+        cache.sharedInfoHost = findSharedInfoHost(page, cache.infoTarget,
+                excluded1, excluded2, scrubber, cache.expandedTouch);
 
         View scrubberHost = null;
         if (scrubber != null) {
-            ViewParent sp = scrubber.getParent();
-            if (sp instanceof View && sp != page
-                    && isCleanTarget(page, (View) sp, excluded1, excluded2)
-                    && !contains((View) sp, info)
-                    && !contains((View) sp, ufi)) {
-                scrubberHost = (View) sp;
-            } else if (isCleanTarget(page, scrubber, excluded1, excluded2)) {
-                scrubberHost = scrubber;
+            View pageSized = pageLevel(scrubber, page);
+            if (pageSized != null
+                    && isCleanTarget(page, pageSized, excluded1, excluded2)
+                    && !contains(pageSized, info)
+                    && !contains(pageSized, ufi)
+                    && !contains(pageSized, cache.sharedInfoHost)) {
+                scrubberHost = pageSized;
+            } else {
+                ViewParent sp = scrubber.getParent();
+                if (sp instanceof View && sp != page
+                        && isCleanTarget(page, (View) sp, excluded1, excluded2)
+                        && !contains((View) sp, info)
+                        && !contains((View) sp, ufi)) {
+                    scrubberHost = (View) sp;
+                } else if (isCleanTarget(page, scrubber, excluded1, excluded2)) {
+                    scrubberHost = scrubber;
+                }
             }
         }
         cache.scrubberHost = scrubberHost;
         cache.gradient = isCleanTarget(page, gradient, excluded1, excluded2)
                 && !contains(gradient, info) && !contains(gradient, ufi)
+                && !contains(cache.sharedInfoHost, gradient)
                 ? gradient : null;
         return cache;
+    }
+
+    @Nullable
+    private static View pageLevel(View view, View page) {
+        View v = view;
+        while (v.getParent() instanceof View && v.getParent() != page) {
+            View parent = (View) v.getParent();
+            if (parent.getHeight() >= page.getHeight() && page.getHeight() > 0) return v;
+            v = parent;
+        }
+        return v.getParent() == page ? v : null;
     }
 
     @Nullable
     private static View findSharedInfoHost(
             View page,
             @Nullable View info,
-            @Nullable View ufi,
             @Nullable View videoLayout,
             @Nullable View pauseMute,
-            @Nullable View gradient,
             @Nullable View scrubber,
             @Nullable View expandedTouch
     ) {
-        if (info == null || ufi == null) return null;
+        if (info == null) return null;
         ViewParent ip = info.getParent();
-        if (!(ip instanceof ViewGroup) || ip != ufi.getParent() || ip == page) return null;
+        if (!(ip instanceof ViewGroup) || ip == page) return null;
         View host = (View) ip;
         if (contains(host, videoLayout) || contains(host, pauseMute)
-                || contains(host, gradient) || contains(host, scrubber)
-                || contains(host, expandedTouch)) {
+                || contains(host, scrubber) || contains(host, expandedTouch)) {
             return null;
         }
         return host;
@@ -365,10 +517,15 @@ public final class ReelsOverlayLifter {
     }
 
     private boolean isBottomSheetOpen() {
-        if (bottomSheetId == 0) return false;
-        View sheet = root.findViewById(bottomSheetId);
-        return sheet != null && sheet.getVisibility() == View.VISIBLE
-                && sheet.getHeight() > 0 && sheet.getTranslationY() < sheet.getHeight();
+        if (bottomSheetPanelId == 0) return false;
+        View panel = root.findViewById(bottomSheetPanelId);
+        if (!(panel instanceof ViewGroup) || !panel.isShown()
+                || ((ViewGroup) panel).getChildCount() == 0) {
+            return false;
+        }
+        View sheet = ((ViewGroup) panel).getChildAt(0);
+        return sheet != null && sheet.isShown() && sheet.getHeight() > 0
+                && sheet.getTranslationY() < sheet.getHeight();
     }
 
     @Nullable

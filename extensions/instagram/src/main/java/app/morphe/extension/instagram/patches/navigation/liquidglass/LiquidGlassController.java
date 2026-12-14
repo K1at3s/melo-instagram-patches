@@ -383,7 +383,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             if (reelsLifter != null) {
                 try {
                     boolean liftReels = isBarShown() && isReelsSelected() && contentBehindBar();
-                    reelsLifter.update(liftReels, bar, glass.getPill());
+                    if (reelsLifter.update(liftReels, bar, glass.getFullPill())) relaidOut = true;
                 } catch (Throwable t) {
                     reelsLifter = null;
                     android.util.Log.e(LiquidGlassNavBar.TAG, "Disabling Reels overlay lifter", t);

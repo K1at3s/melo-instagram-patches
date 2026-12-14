@@ -5,11 +5,13 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.graphics.RectF;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 
 import org.junit.After;
 import org.junit.Before;
@@ -50,6 +52,11 @@ public class LiquidGlassControllerTest {
         SharedPref.setBooleanPref(Settings.GLASS_BOTTOM_BLUR.key, Settings.GLASS_BOTTOM_BLUR.defaultValue);
         SharedPref.setBooleanPref(Settings.GLASS_REELS_BLUR.key, Settings.GLASS_REELS_BLUR.defaultValue);
         SharedPref.setBooleanPref(Settings.GLASS_NAVIGATION_BAR.key, Settings.GLASS_NAVIGATION_BAR.defaultValue);
+        LiquidGlassNavBar.idForTests("clips_viewer_view_pager", null);
+        LiquidGlassNavBar.idForTests("clips_viewer_video_layout", null);
+        LiquidGlassNavBar.idForTests("clips_media_info_component", null);
+        LiquidGlassNavBar.idForTests("scrubber", null);
+        LiquidGlassNavBar.idForTests("layout_container_bottom_sheet", null);
         SettingsStatus.glassNavigationBar = previousGlassStatus;
         NavbarStyle.invalidateCache();
     }
@@ -194,5 +201,102 @@ public class LiquidGlassControllerTest {
         assertEquals(168f, ReelsOverlayLifter.computeLiftPx(2400, 2240, 8), 0.01f);
         assertEquals(0f, ReelsOverlayLifter.computeLiftPx(2200, 2240, 8), 0.01f);
         assertEquals(0f, ReelsOverlayLifter.computeLiftPx(2232, 2240, 8), 0.01f);
+
+        // Centered shorter video lifts by slot / 2 to match stock vertical centering.
+        assertEquals(100, ReelsOverlayLifter.computeMediaMarginPx(200, 2400, 1920, Gravity.CENTER));
+        assertEquals(20, ReelsOverlayLifter.computeMediaMarginPx(200, 2400, 2360, Gravity.CENTER_VERTICAL));
+        assertEquals(0, ReelsOverlayLifter.computeMediaMarginPx(200, 2400, -1, Gravity.CENTER));
+        assertEquals(0, ReelsOverlayLifter.computeMediaMarginPx(200, 2400, 1920, Gravity.TOP));
+    }
+
+    @Test
+    public void reelsOverlayLifterIgnoresVisibleContainerAndLiftsUntilSheetOpens() {
+        final int idPager = View.generateViewId();
+        final int idVideo = View.generateViewId();
+        final int idInfo = View.generateViewId();
+        final int idScrubber = View.generateViewId();
+        final int idSheetPanel = View.generateViewId();
+
+        LiquidGlassNavBar.idForTests("clips_viewer_view_pager", idPager);
+        LiquidGlassNavBar.idForTests("clips_viewer_video_layout", idVideo);
+        LiquidGlassNavBar.idForTests("clips_media_info_component", idInfo);
+        LiquidGlassNavBar.idForTests("scrubber", idScrubber);
+        LiquidGlassNavBar.idForTests("layout_container_bottom_sheet", idSheetPanel);
+
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
+        Activity activity = controller.get();
+        activity.getResources().getDisplayMetrics().density = 2f;
+
+        FrameLayout root = new FrameLayout(activity);
+        FrameLayout pager = new FrameLayout(activity);
+        pager.setId(idPager);
+        FrameLayout recycler = new FrameLayout(activity);
+        FrameLayout page = new FrameLayout(activity);
+
+        FrameLayout video = new FrameLayout(activity);
+        video.setId(idVideo);
+        page.addView(video, new FrameLayout.LayoutParams(400, 1000));
+
+        FrameLayout infoHost = new FrameLayout(activity);
+        View info = new View(activity);
+        info.setId(idInfo);
+        infoHost.addView(info, new FrameLayout.LayoutParams(400, 120));
+        page.addView(infoHost, new FrameLayout.LayoutParams(400, 160, Gravity.BOTTOM));
+
+        FrameLayout scrubberHost = new FrameLayout(activity);
+        SeekBar scrubber = new SeekBar(activity);
+        scrubber.setId(idScrubber);
+        scrubberHost.addView(scrubber, new FrameLayout.LayoutParams(400, 24));
+        page.addView(scrubberHost, new FrameLayout.LayoutParams(400, 24, Gravity.BOTTOM));
+
+        recycler.addView(page, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        pager.addView(recycler, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        root.addView(pager, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        // Persistent visible bottom_sheet_container holding an empty panel must NOT suppress lifting.
+        FrameLayout sheetContainer = new FrameLayout(activity);
+        FrameLayout sheetPanel = new FrameLayout(activity);
+        sheetPanel.setId(idSheetPanel);
+        sheetContainer.addView(sheetPanel, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        root.addView(sheetContainer, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        LinearLayout bar = new LinearLayout(activity);
+        root.addView(bar, new FrameLayout.LayoutParams(400, 120, Gravity.BOTTOM));
+
+        activity.setContentView(root);
+        controller.visible();
+
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+
+        ReelsOverlayLifter lifter = new ReelsOverlayLifter(root, 2f);
+        RectF fullPill = new RectF(0, 0, 400, 104);
+        lifter.update(true, bar, fullPill);
+
+        // pager bottom (1000) - (pill top (880) - 4dp (8px)) = 128px lift.
+        assertEquals(-128f, infoHost.getTranslationY(), 0.5f);
+        assertEquals(-128f, scrubberHost.getTranslationY(), 0.5f);
+
+        // Opening a sheet child resets lifts cleanly to 0.
+        View sheetContent = new View(activity);
+        sheetPanel.addView(sheetContent, new FrameLayout.LayoutParams(400, 600, Gravity.BOTTOM));
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+
+        lifter.update(true, bar, fullPill);
+        assertEquals(0f, infoHost.getTranslationY(), 0.5f);
+        assertEquals(0f, scrubberHost.getTranslationY(), 0.5f);
+
+        controller.destroy();
     }
 }
