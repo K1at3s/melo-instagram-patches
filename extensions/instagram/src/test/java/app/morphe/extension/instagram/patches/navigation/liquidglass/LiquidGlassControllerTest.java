@@ -253,4 +253,70 @@ public class LiquidGlassControllerTest {
         assertFalse(hide.isSliding());
         controller.destroy();
     }
+
+    @Test
+    public void reelsTabStopsManagedContentAbovePillWhileHomeExtendsBehindBar() throws Exception {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
+        Activity activity = controller.get();
+        activity.getResources().getDisplayMetrics().density = 2f;
+
+        FrameLayout root = new FrameLayout(activity);
+        FrameLayout content = new FrameLayout(activity);
+        FrameLayout.LayoutParams contentLp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+        contentLp.bottomMargin = 96;
+        root.addView(content, contentLp);
+
+        LinearLayout bar = new LinearLayout(activity);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        View homeTab = new View(activity);
+        homeTab.setId(1001);
+        homeTab.setSelected(true);
+        View reelsTab = new View(activity);
+        reelsTab.setId(1002);
+        bar.addView(homeTab, new LinearLayout.LayoutParams(120, 96));
+        bar.addView(reelsTab, new LinearLayout.LayoutParams(120, 96));
+        root.addView(bar, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, 96, Gravity.BOTTOM));
+
+        activity.setContentView(root);
+        controller.visible();
+
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+
+        LiquidGlassController glassController = new LiquidGlassController(bar, null, true);
+        java.lang.reflect.Field reelsField = LiquidGlassController.class.getDeclaredField("reelsTabId");
+        reelsField.setAccessible(true);
+        reelsField.setInt(glassController, 1002);
+        glassController.install();
+        glassController.onPreDraw();
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+        glassController.onPreDraw();
+
+        // Home tab: content extends behind the pill (bottomMargin == 0 when bottomInset == 0).
+        assertEquals(0, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
+
+        // Switch to Reels tab: content stops cleanly above the glass pill.
+        homeTab.setSelected(false);
+        reelsTab.setSelected(true);
+        glassController.onPreDraw();
+        assertEquals(bar.getLayoutParams().height, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
+        assertTrue(bar.getLayoutParams().height > 96);
+
+        // Switch back to Home tab: content extends behind the pill again.
+        reelsTab.setSelected(false);
+        homeTab.setSelected(true);
+        glassController.onPreDraw();
+        assertEquals(0, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
+
+        bar.removeCallbacks(null);
+        controller.destroy();
+    }
 }
