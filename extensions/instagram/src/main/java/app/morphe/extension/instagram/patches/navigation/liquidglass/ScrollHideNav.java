@@ -8,7 +8,6 @@ import android.view.ViewGroup;
 import android.view.animation.OvershootInterpolator;
 
 import java.lang.reflect.Method;
-import java.util.ArrayList;
 import java.util.WeakHashMap;
 
 /**
@@ -72,16 +71,16 @@ final class ScrollHideNav {
     /** Called every pre-draw from LiquidGlassController. */
     void poll() {
         int bestDy = 0;
-        if (!recyclerViews.isEmpty()) {
-            for (View rv : new ArrayList<>(recyclerViews.keySet())) {
-                Method m = offsetMethods.get(rv);
-                if (m == null || !rv.isAttachedToWindow()) continue;
-                int now = safeOffset(m, rv);
-                Integer prev = lastOffsets.put(rv, now);
-                if (prev == null) continue;
-                int dy = now - prev;
-                if (Math.abs(dy) > Math.abs(bestDy)) bestDy = dy;
-            }
+        for (java.util.Map.Entry<View, Boolean> e : recyclerViews.entrySet()) {
+            View rv = e.getKey();
+            Method m = offsetMethods.get(rv);
+            // Only poll what's on screen: Instagram keeps many detached/hidden recyclers around.
+            if (m == null || !rv.isAttachedToWindow() || !rv.isShown()) continue;
+            int now = safeOffset(m, rv);
+            Integer prev = lastOffsets.put(rv, now);
+            if (prev == null) continue;
+            int dy = now - prev;
+            if (Math.abs(dy) > Math.abs(bestDy)) bestDy = dy;
         }
         if (bestDy != 0) {
             onScrollDy(bestDy);
@@ -103,9 +102,9 @@ final class ScrollHideNav {
             // resume from wherever the spring had got to
             View first = firstTarget();
             if (first != null) translation = first.getTranslationY();
+            for (View t : targets) if (t != null) t.animate().cancel();
             springing = false;
         }
-        for (View t : targets) if (t != null) t.animate().cancel();
         float max = maxTranslate();
         translation = Math.max(0f, Math.min(max, translation + dy * FOLLOW));
         for (View t : targets) if (t != null) t.setTranslationY(translation);

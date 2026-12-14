@@ -76,7 +76,7 @@ public final class NavbarStyle {
 
     private NavbarStyle(int version) {
         this.version = version;
-        blurDp = intPref(Settings.GLASS_BLUR_RADIUS, 0, 40, 16);
+        blurDp = intPref(Settings.GLASS_BLUR_RADIUS, 0, 40, 8);
         refraction = intPref(Settings.GLASS_REFRACTION, 0, 100, 60) / 100f;
         opacity = intPref(Settings.GLASS_OPACITY, 0, 100, 55) / 100f;
         vibrancy = 1.25f;
@@ -86,20 +86,20 @@ public final class NavbarStyle {
         shadow = 0.50f;
         int tintIndex = intPref(Settings.GLASS_TINT, 0, TINT_COLORS.length - 1, 0);
         tint = TINT_COLORS[tintIndex];
-        heightDp = intPref(Settings.GLASS_PILL_HEIGHT, 48, 84, 58);
-        sideMarginDp = intPref(Settings.GLASS_SIDE_MARGIN, 0, 60, 40);
+        heightDp = intPref(Settings.GLASS_PILL_HEIGHT, 48, 84, 52);
+        sideMarginDp = intPref(Settings.GLASS_SIDE_MARGIN, 0, 60, 54);
         bottomGapDp = 18;
         roundness = intPref(Settings.GLASS_ROUNDNESS, 10, 100, 100) / 100f;
         tabInsetDp = 10;
         selectionShade = 1.0f;
-        selectionWidthDp = 10;
-        selectionInsetDp = 4;
+        selectionWidthDp = 6;
+        selectionInsetDp = 3;
         dropScale = 1.30f;
         shrunkScale = 0.83f;
 
         solid = SharedPref.getBooleanPref(Settings.GLASS_SOLID);
         southstar21 = !solid && SharedPref.getBooleanPref(Settings.GLASS_SOUTHSTAR21_STYLE);
-        glassyPill = !solid;
+        glassyPill = false;
         glassWhileDragging = !solid;
         edgeColors = 0.50f;
         haptics = SharedPref.getBooleanPref(Settings.GLASS_HAPTICS);

@@ -56,7 +56,7 @@ public class LiquidGlassControllerTest {
     @Test
     public void defaultStyleMatchesFloatingClearPreferences() {
         NavbarStyle style = NavbarStyle.get();
-        assertEquals(58, style.heightDp);
+        assertEquals(52, style.heightDp);
         assertEquals(0.55f, style.opacity, 0.001f);
         assertFalse(style.tiltLight);
         assertFalse(SharedPref.getBooleanPref(Settings.GLASS_REELS_FULL_SCREEN));
@@ -110,8 +110,8 @@ public class LiquidGlassControllerTest {
                 View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
         decor.layout(0, 0, 400, 1000);
 
-        // 58dp pill (116px) + 18dp gap (36px) + 100px system nav inset = 252px total height.
-        assertEquals(252, bar.getHeight());
+        // 52dp pill (104px) + 18dp gap (36px) + 100px system nav inset = 240px total height.
+        assertEquals(240, bar.getHeight());
         assertTrue("Expected bar paddingBottom (" + bar.getPaddingBottom() + ") to clear 100px nav inset + gap",
                 bar.getPaddingBottom() >= 136);
         bar.removeCallbacks(null);
@@ -145,6 +145,7 @@ public class LiquidGlassControllerTest {
     @Test
     public void bottomEdgeBlurToggleHidesAndShowsEdgeBlurView() {
         SharedPref.setBooleanPref(Settings.GLASS_NAVIGATION_BAR.key, true);
+        SharedPref.setBooleanPref(Settings.GLASS_BOTTOM_BLUR.key, true);
         assertTrue(LiquidGlassNavBar.bottomBlur());
 
         ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();

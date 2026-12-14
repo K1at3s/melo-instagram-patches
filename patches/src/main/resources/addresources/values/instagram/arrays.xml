@@ -328,9 +328,9 @@
         <item>0 dp (Off)</item>
         <item>2 dp (Clear)</item>
         <item>4 dp</item>
-        <item>8 dp</item>
+        <item>8 dp (Default)</item>
         <item>12 dp</item>
-        <item>16 dp (Frosted, default)</item>
+        <item>16 dp (Frosted)</item>
         <item>24 dp</item>
     </string-array>
     <string-array name="piko_array_glass_blur_radius_val">
@@ -397,8 +397,8 @@
     </string-array>
 
     <string-array name="piko_array_glass_height">
-        <item>52 dp (Compact)</item>
-        <item>58 dp (default)</item>
+        <item>52 dp (Default)</item>
+        <item>58 dp</item>
         <item>64 dp</item>
         <item>72 dp (Tall)</item>
         <item>80 dp</item>
@@ -416,7 +416,8 @@
         <item>16 dp</item>
         <item>22 dp</item>
         <item>32 dp</item>
-        <item>40 dp (Narrow, default)</item>
+        <item>40 dp</item>
+        <item>54 dp (Narrow, default)</item>
     </string-array>
     <string-array name="piko_array_glass_side_margin_val">
         <item>8</item>
@@ -424,6 +425,7 @@
         <item>22</item>
         <item>32</item>
         <item>40</item>
+        <item>54</item>
     </string-array>
 
     <string-array name="piko_array_glass_roundness">
