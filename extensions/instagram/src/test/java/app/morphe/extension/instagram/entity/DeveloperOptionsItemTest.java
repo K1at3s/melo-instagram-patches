@@ -16,6 +16,15 @@ public class DeveloperOptionsItemTest {
     }
 
     @Test
+    public void tableSpecifierParamFromRealUnsafeSpec() {
+        // Real unsafe-context spec seen in IG 458 (LX/02Rw): kind 2, table index 766,
+        // 16-bit param 13 at bits 16..31. The universe needs IG's LX/07z5 table (absent on
+        // the JVM), so only the param is asserted here.
+        DeveloperOptionsItem item = new DeveloperOptionsItem(36313561941478243L);
+        assertEquals("13", item.getParamId());
+    }
+
+    @Test
     public void tableSpecifierParamIs16Bit() {
         // Bit 62 clear: 16-bit param at bits 16..31. A direct-id spec avoids the reflective
         // table lookup, so build one whose param field still exercises the 16-bit branch by

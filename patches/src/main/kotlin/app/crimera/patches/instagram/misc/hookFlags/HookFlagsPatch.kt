@@ -19,6 +19,7 @@ import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 
 internal fun hookFlagChecks(
     overrideCheck: String,
@@ -48,17 +49,53 @@ internal fun hookFlagChecks(
         if (method.p0Register < 2 || registers.size != 3 || registers[1] != low || registers[2] != low + 1) {
             throw PatchException("Unexpected MobileConfig specifier registers in $method")
         }
-        method.addInstructions(
-            0,
-            """
-            invoke-static/range {p$specifier .. p${specifier + 1}}, $HOOK_FLAGS_DESCRIPTOR->$handler
-            move-result-object v0
-            if-eqz v0, :original
-            $onOverride
-            """.trimIndent(),
-            ExternalLabel("original", method.getInstruction(0)),
-        )
+        insertFlagOverride(method, specifier, handler, onOverride)
     }
+}
+
+private fun insertFlagOverride(method: Method, specifier: Int, handler: String, onOverride: String) {
+    method.addInstructions(
+        0,
+        """
+        invoke-static/range {p$specifier .. p${specifier + 1}}, $HOOK_FLAGS_DESCRIPTOR->$handler
+        move-result-object v0
+        if-eqz v0, :original
+        $onOverride
+        """.trimIndent(),
+        ExternalLabel("original", method.getInstruction(0)),
+    )
+}
+
+/**
+ * The backing reader implements MobileConfigUnsafeContext directly. Its BDV/BDc funnel into
+ * BDd and its CSy/CSz/CTH into CTG, and direct unsafe-context callers (for example the
+ * message-peek gates) never pass through the delegating readers above, so those two entry
+ * points need the same override check. BDd/CTG never consult the override store, so anchor
+ * on their config-key extractor call (LX/02ih;->A00(J)I) for the specifier registers.
+ */
+private fun hookBackingReader(
+    name: String,
+    parameters: List<String>,
+    returnType: String,
+    handler: String,
+    onOverride: String,
+) {
+    val reader = Fingerprint(
+        definingClass = "LX/02ih;",
+        name = name,
+        parameters = parameters,
+        returnType = returnType,
+        filters = listOf(
+            methodCall(name = "A00", parameters = listOf("J"), returnType = "I", opcode = Opcode.INVOKE_DIRECT),
+        ),
+    ).matchAll(1..1).single()
+    val method = reader.method
+    val registers = reader.instructionMatches.single().instruction.registersUsed
+    val low = method.p0Register + 2
+    if (method.p0Register < 2 || registers.size != 3 || registers[1] != low || registers[2] != low + 1) {
+        throw PatchException("Unexpected MobileConfig specifier registers in $method")
+    }
+    insertFlagOverride(method, 2, handler, onOverride)
 }
 
 @Suppress("unused")
@@ -86,6 +123,28 @@ val hookFlagsPatch =
                 parameters = listOf("L", "J", "J"),
                 returnType = "J",
                 specifier = 2,
+                handler = "handleLongFlags(J)Ljava/lang/Long;",
+                onOverride = """
+                    invoke-virtual {v0}, Ljava/lang/Long;->longValue()J
+                    move-result-wide v0
+                    return-wide v0
+                """.trimIndent(),
+            )
+            hookBackingReader(
+                name = "BDd",
+                parameters = listOf("L", "J", "Z"),
+                returnType = "Z",
+                handler = "handleBoolFlags(J)Ljava/lang/Boolean;",
+                onOverride = """
+                    invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
+                    move-result v0
+                    return v0
+                """.trimIndent(),
+            )
+            hookBackingReader(
+                name = "CTG",
+                parameters = listOf("L", "J", "J"),
+                returnType = "J",
                 handler = "handleLongFlags(J)Ljava/lang/Long;",
                 onOverride = """
                     invoke-virtual {v0}, Ljava/lang/Long;->longValue()J

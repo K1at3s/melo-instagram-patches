@@ -87,6 +87,12 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private View lastTab;
     /** After a page switch, the videos under the bar aren't copied for this long. */
     private static final long SWITCH_COPY_PAUSE_MS = 300;
+    /** Bottom-aligned overlays on the Reels page (caption, right rail), lifted above the pill. */
+    private final java.util.ArrayList<View> reelOverlays = new java.util.ArrayList<>();
+    private final java.util.IdentityHashMap<View, Integer> overlayBaseMargins = new java.util.IdentityHashMap<>();
+    private final java.util.IdentityHashMap<View, Integer> overlayAppliedMargins = new java.util.IdentityHashMap<>();
+    private long overlaysScannedAt;
+    private long overlaysEagerUntil;
 
     LiquidGlassController(ViewGroup bar, View shadow, boolean extendContent) {
         this(bar, shadow, extendContent, NavbarStyle::get);
@@ -436,6 +442,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                     // frame), and keep video copies off the render thread while it draws.
                     if (headerBlur != null) headerBlur.rescanSoon();
                     SurfaceSnapshots.pauseCopies(SWITCH_COPY_PAUSE_MS);
+                    overlaysEagerUntil = android.os.SystemClock.uptimeMillis() + 1500;
                 }
             }
             if (headerBlur != null) {
@@ -550,6 +557,96 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         enforceContentMargins();
         enforceEdgeBlurs(live);
         enforceFloating();
+        liftReelsOverlays();
+    }
+
+    /**
+     * The reel page runs full-bleed under the pill so the video shows through the glass, but
+     * Instagram anchors its caption and right rail to the page's bottom edge at the height of
+     * its stock bar. Our pill top sits higher, so those bottom-aligned wrappers (outermost
+     * only) get their bottom margin raised just enough to clear the pill, and given back
+     * whenever the bleed or the bar is off.
+     */
+    private void liftReelsOverlays() {
+        boolean active = !preview && isReelsSelected() && contentBehindBar() && isBarShown();
+        long now = android.os.SystemClock.uptimeMillis();
+        boolean anyShown = false;
+        for (View v : reelOverlays) {
+            if (v.isAttachedToWindow() && v.isShown()) { anyShown = true; break; }
+        }
+        if (active && (!anyShown || now < overlaysEagerUntil) && now - overlaysScannedAt >= 200) {
+            overlaysScannedAt = now;
+            scanReelsOverlays();
+        }
+        if (reelOverlays.isEmpty()) return;
+        int limit = Integer.MAX_VALUE;
+        if (active) {
+            ViewGroup parent = (ViewGroup) bar.getParent();
+            parent.getLocationInWindow(location);
+            limit = location[1] + bar.getTop() - dp(6);
+        }
+        int[] loc = new int[2];
+        for (View v : reelOverlays) {
+            if (!(v.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams)) continue;
+            android.widget.FrameLayout.LayoutParams lp =
+                    (android.widget.FrameLayout.LayoutParams) v.getLayoutParams();
+            Integer applied = overlayAppliedMargins.get(v);
+            if (applied == null || lp.bottomMargin != applied) {
+                overlayBaseMargins.put(v, lp.bottomMargin);
+            }
+            int base = overlayBaseMargins.get(v);
+            int lift = 0;
+            if (active && v.isAttachedToWindow() && v.isShown() && v.getHeight() > 0
+                    && !v.isLayoutRequested()) {
+                v.getLocationInWindow(loc);
+                int bottom = loc[1] + v.getHeight() + (lp.bottomMargin - base);
+                lift = Math.max(0, bottom - limit);
+            }
+            int margin = base + lift;
+            overlayAppliedMargins.put(v, margin);
+            if (lp.bottomMargin != margin) {
+                lp.bottomMargin = margin;
+                v.setLayoutParams(lp);
+                relaidOut = true;
+            }
+        }
+    }
+
+    /** Outermost bottom-aligned FrameLayout children inside the managed content. */
+    private void scanReelsOverlays() {
+        java.util.ArrayList<View> found = new java.util.ArrayList<>();
+        java.util.ArrayDeque<View> queue = new java.util.ArrayDeque<>();
+        for (View root : new java.util.ArrayList<>(managedContent.keySet())) {
+            if (root instanceof ViewGroup) {
+                for (int i = 0; i < ((ViewGroup) root).getChildCount(); i++) {
+                    queue.add(((ViewGroup) root).getChildAt(i));
+                }
+            }
+        }
+        int visited = 0;
+        while (!queue.isEmpty() && visited++ < 4000) {
+            View v = queue.poll();
+            if (isBottomAligned(v)) {
+                found.add(v);
+                continue; // lifted as one: its subtree moves with it
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) queue.add(g.getChildAt(i));
+            }
+        }
+        reelOverlays.clear();
+        reelOverlays.addAll(found);
+        overlayBaseMargins.keySet().retainAll(found);
+        overlayAppliedMargins.keySet().retainAll(found);
+    }
+
+    private static boolean isBottomAligned(View v) {
+        if (!(v.getParent() instanceof android.widget.FrameLayout)) return false;
+        if (!(v.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams)) return false;
+        int gravity = ((android.widget.FrameLayout.LayoutParams) v.getLayoutParams()).gravity;
+        return gravity != android.widget.FrameLayout.LayoutParams.UNSPECIFIED_GRAVITY
+                && (gravity & android.view.Gravity.VERTICAL_GRAVITY_MASK) == android.view.Gravity.BOTTOM;
     }
 
     /** Keeps what Instagram pins to a page's bottom corner clear of the bar and its blur. */
@@ -880,14 +977,14 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     }
 
     /**
-     * Content scrolls beneath the glass so the pill blurs what's behind it. Reels is the
-     * exception: its caption and controls are anchored to the page's bottom edge, so running
-     * full-bleed under the pill put them behind it (only their tops showed). On Reels the page
-     * stops at the pill's top like the stock bar; clear glass over the video still comes from
-     * the reduced tint, just without the video bleeding behind the pill.
+     * Content scrolls beneath the glass so the pill blurs what's behind it. Reels runs
+     * full-bleed like iOS (the video shows through the clear glass) when clear glass is on;
+     * stopping the page at the pill's top instead left the pill over the black window
+     * background. The reel's bottom-anchored overlays (caption, right rail) are lifted above
+     * the pill separately by {@link #liftReelsOverlays} while that bleed is on.
      */
     private boolean contentBehindBar() {
-        return extendContent && !isReelsSelected();
+        return extendContent && (!isReelsSelected() || LiquidGlassNavBar.reelsClearGlass());
     }
 
     /** False while Instagram hides the bar (gone, collapsed or slid off screen). */
