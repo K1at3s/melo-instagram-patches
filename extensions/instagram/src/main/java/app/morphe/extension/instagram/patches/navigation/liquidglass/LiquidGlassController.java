@@ -53,6 +53,9 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private SheetInsetFill sheetFill;
     /** The DM inbox's Instants stack, kept above the bar. Null in a preview. */
     private FloatingAboveBar instants;
+    /** Hides/shows the bar on vertical scroll. Null in a preview. */
+    private ScrollHideNav scrollHide;
+    private int scrollScanTick;
     private final int[] location = new int[2];
     /** How far the bar's container stops short of the screen bottom for the navigation bar. */
     private int bottomInset;
@@ -163,6 +166,11 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         if (!preview) {
             instants = new FloatingAboveBar(bar.getRootView(),
                     LiquidGlassNavBar.findId(bar.getContext(), "direct_quick_snap_consumption_preview"));
+        }
+
+        if (!preview) {
+            scrollHide = new ScrollHideNav(bar, bottomBlur);
+            scrollHide.attach(bar.getRootView());
         }
 
         android.view.Window window = BackdropSampler.windowOf(bar.getContext());
@@ -358,6 +366,10 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 return true;
             }
             setPaused(false);
+            if (scrollHide != null) {
+                if (++scrollScanTick % 30 == 0) scrollHide.scan(bar.getRootView());
+                scrollHide.poll();
+            }
         }
         // Instagram's bar redraws its glass only on the frames where what's behind it changed (a
         // view below the bar invalidated, scrolled or moved). Invalidating it from here asks for

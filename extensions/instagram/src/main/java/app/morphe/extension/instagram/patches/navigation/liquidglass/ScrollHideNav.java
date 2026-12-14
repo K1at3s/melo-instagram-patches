@@ -1,0 +1,175 @@
+package app.morphe.extension.instagram.patches.navigation.liquidglass;
+
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.OvershootInterpolator;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.WeakHashMap;
+
+/**
+ * iOS 26 style tab-bar behaviour: while the user swipes the feed, the pill
+ * follows the scroll downward proportionally; when the scroll stops (finger
+ * lifted / momentum dies) it springs back to its resting position.
+ *
+ * Scroll deltas come from polling RecyclerView offsets in {@link #poll()}
+ * (RecyclerViews don't report scrollY) and from OnScrollChangeListener for
+ * plain scrollable views.
+ */
+final class ScrollHideNav {
+    private static final float FOLLOW = 0.45f;
+    private static final long SPRING_DELAY_MS = 130;
+
+    private final View[] targets;
+    private final WeakHashMap<View, Boolean> hooked = new WeakHashMap<>();
+    private final WeakHashMap<View, Boolean> recyclerViews = new WeakHashMap<>();
+    private final WeakHashMap<View, Method> offsetMethods = new WeakHashMap<>();
+    private final WeakHashMap<View, Integer> lastOffsets = new WeakHashMap<>();
+
+    private float translation;
+    private long lastScrollUptime;
+    private boolean springing;
+
+    ScrollHideNav(View... targets) {
+        this.targets = targets;
+    }
+
+    void attach(View root) {
+        scan(root);
+    }
+
+    void scan(View v) {
+        if (v == null || hooked.put(v, Boolean.TRUE) != null) return;
+
+        if (isRecyclerView(v)) {
+            Method m = findOffsetMethod(v.getClass());
+            if (m != null) {
+                recyclerViews.put(v, Boolean.TRUE);
+                offsetMethods.put(v, m);
+                lastOffsets.put(v, safeOffset(m, v));
+            } else {
+                try { v.setOnScrollChangeListener((vv, sx, sy, osx, osy) -> onScrollDy(sy - osy)); } catch (Throwable ignored) {}
+            }
+        } else if (v.canScrollVertically(-1) || v.canScrollVertically(1)) {
+            try {
+                v.setOnScrollChangeListener((vv, sx, sy, osx, osy) -> onScrollDy(sy - osy));
+            } catch (Throwable ignored) {
+            }
+        }
+
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0, n = g.getChildCount(); i < n; i++) scan(g.getChildAt(i));
+        }
+    }
+
+    /** Called every pre-draw from LiquidGlassController. */
+    void poll() {
+        int bestDy = 0;
+        if (!recyclerViews.isEmpty()) {
+            for (View rv : new ArrayList<>(recyclerViews.keySet())) {
+                Method m = offsetMethods.get(rv);
+                if (m == null || !rv.isAttachedToWindow()) continue;
+                int now = safeOffset(m, rv);
+                Integer prev = lastOffsets.put(rv, now);
+                if (prev == null) continue;
+                int dy = now - prev;
+                if (Math.abs(dy) > Math.abs(bestDy)) bestDy = dy;
+            }
+        }
+        if (bestDy != 0) {
+            onScrollDy(bestDy);
+        } else if (translation > 0f && !springing
+                && SystemClock.uptimeMillis() - lastScrollUptime > SPRING_DELAY_MS) {
+            springBack();
+        }
+    }
+
+    private void onScrollDy(int dy) {
+        if (dy == 0) return;
+        if (springing) {
+            // resume from wherever the spring had got to
+            View first = firstTarget();
+            if (first != null) translation = first.getTranslationY();
+            springing = false;
+        }
+        for (View t : targets) if (t != null) t.animate().cancel();
+        float max = maxTranslate();
+        translation = Math.max(0f, Math.min(max, translation + dy * FOLLOW));
+        for (View t : targets) if (t != null) t.setTranslationY(translation);
+        lastScrollUptime = SystemClock.uptimeMillis();
+    }
+
+    private void springBack() {
+        if (firstTarget() == null) { translation = 0f; return; }
+        springing = true;
+        for (View t : targets) {
+            if (t == null) continue;
+            t.animate().translationY(0f)
+                    .setDuration(300)
+                    .setInterpolator(new OvershootInterpolator(1f))
+                    .setListener(new AnimatorListenerAdapter() {
+                        @Override public void onAnimationEnd(Animator a) {
+                            translation = 0f;
+                            springing = false;
+                        }
+                        @Override public void onAnimationCancel(Animator a) {
+                            springing = false;
+                        }
+                    })
+                    .start();
+        }
+    }
+
+    void show() {
+        springBack();
+    }
+
+    private View firstTarget() {
+        for (View t : targets) if (t != null) return t;
+        return null;
+    }
+
+    private float maxTranslate() {
+        View first = firstTarget();
+        if (first == null || first.getHeight() <= 0) return dp(first, 64);
+        return first.getHeight() + dp(first, 16);
+    }
+
+    private static boolean isRecyclerView(View v) {
+        for (Class<?> c = v.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            String n = c.getName();
+            if ("androidx.recyclerview.widget.RecyclerView".equals(n)
+                    || "android.support.v7.widget.RecyclerView".equals(n)) return true;
+        }
+        return false;
+    }
+
+    private static Method findOffsetMethod(Class<?> c) {
+        try {
+            Method m = c.getMethod("computeVerticalScrollOffset");
+            m.setAccessible(true);
+            return m;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static int safeOffset(Method m, View rv) {
+        try {
+            Object v = m.invoke(rv);
+            return (v instanceof Integer) ? (Integer) v : 0;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    private static int dp(View v, int dp) {
+        if (v == null) return dp * 2;
+        return Math.round(dp * v.getResources().getDisplayMetrics().density);
+    }
+}
