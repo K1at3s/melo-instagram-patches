@@ -10,6 +10,9 @@
     <string name="piko_category_dev_options">Developer options</string>
     <string name="piko_enable_dev_options">Enable developer options</string>
     <string name="piko_enable_dev_options_desc">Unlocks developer option by long pressing home icon</string>
+    <string name="piko_category_local_plus">Local Plus</string>
+    <string name="piko_local_plus">Enable Local Plus</string>
+    <string name="piko_local_plus_desc">Turns on the Instagram Plus (Aura) client gates on this device. Restart Instagram after changing.</string>
     <string name="piko_directly_open_metaconfig">Directly opens MetaConfig overrides</string>
     <string name="piko_directly_open_metaconfig_desc">Directly opens MetaConfig overrides on long pressing home icon</string>
     <string name="piko_export_dev_overrides">Export overrides</string>

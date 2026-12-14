@@ -9,6 +9,9 @@
     <string name="piko_category_dev_options">Geliştirici seçenekleri</string>
     <string name="piko_enable_dev_options">Geliştirici seçeneklerini etkinleştir</string>
     <string name="piko_enable_dev_options_desc">Ana sayfa simgesine basılı tutarak geliştirici seçeneklerini etkinleştirir</string>
+    <string name="piko_category_local_plus">Local Plus</string>
+    <string name="piko_local_plus">Local Plus\'u etkinleştir</string>
+    <string name="piko_local_plus_desc">Bu cihazda Instagram Plus (Aura) istemci kapılarını açar. Değiştirdikten sonra Instagram\'ı yeniden başlat.</string>
     <string name="piko_directly_open_metaconfig">MetaConfig geçersiz kılma ayarlarını doğrudan açar</string>
     <string name="piko_directly_open_metaconfig_desc">Ana ekran simgesine uzun basıldığında MetaConfig\'in geçersiz kılma ayarları doğrudan açılır</string>
     <string name="piko_export_dev_overrides">Geçersiz kılma ayarlarını dışa aktar</string>

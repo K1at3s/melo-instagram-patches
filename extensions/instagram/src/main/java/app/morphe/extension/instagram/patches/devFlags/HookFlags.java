@@ -19,10 +19,12 @@ import app.morphe.extension.instagram.entity.DeveloperOptions;
 import app.morphe.extension.instagram.constants.Constants;
 import app.morphe.extension.instagram.entity.DeveloperOptionsItem;
 import app.morphe.extension.instagram.utils.Pref;
+import app.morphe.extension.instagram.settings.Settings;
 import app.morphe.extension.instagram.settings.SettingsStatus;
 import app.morphe.extension.instagram.settings.SettingsBackup;
 import app.morphe.extension.instagram.settings.RestartPolicy;
 import app.morphe.extension.instagram.settings.SettingsRestart;
+import app.morphe.extension.crimera.sharedPreference.SharedPref;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 
@@ -242,6 +244,9 @@ public class HookFlags {
                     : java.util.Collections.emptyMap();
             if (SettingsStatus.recommendedFlags) {
                 BOOL_FLAGS.putAll(choices);
+            }
+            if (SharedPref.getBooleanPref(Settings.LOCAL_PLUS)) {
+                LocalPlus.apply(BOOL_FLAGS, LONG_FLAGS);
             }
         }
     }

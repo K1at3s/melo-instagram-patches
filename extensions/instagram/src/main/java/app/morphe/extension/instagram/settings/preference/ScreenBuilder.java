@@ -74,6 +74,8 @@ public class ScreenBuilder {
             buildNavigationSection();
         } else if (Constants.PIKO_FRAGMENT_DEV_OPTIONS.equals(fragmentName)) {
             buildDeveloperSection();
+        } else if (Constants.PIKO_FRAGMENT_LOCAL_PLUS.equals(fragmentName)) {
+            buildLocalPlusSection();
         } else if (Constants.PIKO_FRAGMENT_ABOUT.equals(fragmentName)) {
             aboutSection(SettingsStatus.FLAGS);
         } else if (Constants.PIKO_FRAGMENT_ACTION_BAR.equals(fragmentName)) {
@@ -488,6 +490,16 @@ public class ScreenBuilder {
                 );
             }
         }
+    }
+
+    public void buildLocalPlusSection() {
+        addPreference(
+                helper.switchPreference(
+                        str("piko_local_plus"),
+                        str("piko_local_plus_desc"),
+                        Settings.LOCAL_PLUS
+                )
+        );
     }
 
     public void dmSection() {
@@ -1724,6 +1736,8 @@ public class ScreenBuilder {
         if (SettingsStatus.hideNavigationButtons){
             addHomeCategory(Constants.PIKO_FRAGMENT_NAV_BTNS);
         }
+
+        addHomeCategory(Constants.PIKO_FRAGMENT_LOCAL_PLUS);
 
         if (SettingsStatus.developerOptionsSection()){
             addHomeCategory(Constants.PIKO_FRAGMENT_DEV_OPTIONS);
