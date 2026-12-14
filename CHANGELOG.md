@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.6
+- Added **App lock** patch (`Melo Settings > Security`) with fingerprint, face, or screen lock authentication on launch/resume, configurable re-lock timeout (`Right away`, `1`, `5`, `15` min), and hidden recent-apps previews
+- Fixed **Custom color for Notes text & bubble** music Note playback button (`music_note_playback_button_compose_view`) and equalizer/accessory tinting when custom colors are active without first selecting a built-in Instagram preset (fixes `#1`)
+- Added **Bottom edge blur** toggle and Liquid Glass style selector in **Customize Liquid Glass**, keeping Reels viewport & overlays native (`ReelsOverlayLifter` removed)
+- Added account-risk confirmation prompt and README notice for **Custom color for Notes text & bubble**
+- Added **`dev` pre-release channel** support alongside `main` stable releases
+
 ## v0.1.6-dev.2
 - Fixed `ReelsOverlayLifter` detecting `bottom_sheet_container` as permanently open (switched to `layout_container_bottom_sheet`'s active sheet child) so Reels captions, UFI icons, and seekbar stay cleanly above the floating pill
 - Added stock vertical centering compensation (`placePageMedia`) for `SimpleVideoLayout` and its cover when **Blur under Reels** is active, preventing shorter Reels from shifting downwards

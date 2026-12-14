@@ -71,6 +71,8 @@ public class Settings {
             new ButtonLocationSetting("hide_reshare_button_surfaces", "hide_reshare_button", NOT_REQUIRED, false);
     public static final BooleanSetting INBOX_LOCK = new BooleanSetting("inbox_lock", false, REQUIRED);
     public static final BooleanSetting INBOX_LOCK_NOTIFICATIONS = new BooleanSetting("inbox_lock_notifications", false, NOT_REQUIRED);
+    public static final BooleanSetting APP_LOCK = new BooleanSetting("app_lock", false, NOT_REQUIRED);
+    public static final StringSetting APP_LOCK_TIMEOUT = new StringSetting("app_lock_timeout", "0", NOT_REQUIRED);
     public static final BooleanSetting HIDDEN_CHATS = new BooleanSetting("hidden_chats", false, REQUIRED);
     public static final BooleanSetting HIDDEN_CHATS_MUTE = new BooleanSetting("hidden_chats_mute", true, NOT_REQUIRED);
     public static final BooleanSetting HIDE_REELS_FOLLOW_BUTTON = new BooleanSetting("hide_reels_follow_button", false, NOT_REQUIRED);
@@ -117,7 +119,6 @@ public class Settings {
     public static final BooleanSetting GLASS_HEADER_BLUR = new BooleanSetting("liquid_glass_header_blur", true, REQUIRED);
     public static final BooleanSetting GLASS_HEADER_BUTTONS = new BooleanSetting("liquid_glass_header_buttons", true, REQUIRED);
     public static final BooleanSetting GLASS_WHITE_HEADER_TITLE = new BooleanSetting("liquid_glass_white_header_title", false, NOT_REQUIRED);
-    public static final BooleanSetting GLASS_REELS_BLUR = new BooleanSetting("liquid_glass_reels_blur", true, REQUIRED);
     public static final BooleanSetting GLASS_REELS_FULL_SCREEN = new BooleanSetting("liquid_glass_reels_full_screen", false, NOT_REQUIRED);
     public static final BooleanSetting GLASS_REELS_CLEAR_GLASS = new BooleanSetting("liquid_glass_reels_clear_glass", true, NOT_REQUIRED);
     public static final BooleanSetting GLASS_SOLID_REELS = new BooleanSetting("liquid_glass_solid_reels", false, REQUIRED);

@@ -89,6 +89,9 @@ public class SettingsStatus {
     public static void markChatAsRead() { markChatAsRead = true; }
     public static boolean inboxLock = false;
     public static void inboxLock() { inboxLock = true; }
+    public static boolean appLock = false;
+    public static void appLock() { appLock = true; }
+    public static boolean securitySection() { return appLock; }
     public static boolean hiddenChats = false;
     public static void hiddenChats() {
         hiddenChats = true;
@@ -439,6 +442,8 @@ public class SettingsStatus {
         FLAGS.put(str("piko_app_icon"), SettingsStatus.changeAppIcon);
         FLAGS.put(str("piko_change_like_animation"),SettingsStatus.changeLikeAnimation);
         FLAGS.put(str("piko_inbox_lock"),SettingsStatus.inboxLock);
+        FLAGS.put(str("piko_app_lock"),SettingsStatus.appLock);
+        FLAGS.put(str("piko_app_lock_timeout"),SettingsStatus.appLock);
         FLAGS.put(str("piko_hidden_chats"),SettingsStatus.hiddenChats);
 
         FLAGS.put(str("piko_disable_double_tap_to_like"),SettingsStatus.disableDoubleTapLike);

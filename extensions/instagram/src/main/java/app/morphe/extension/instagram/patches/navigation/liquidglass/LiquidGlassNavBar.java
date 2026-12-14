@@ -70,10 +70,6 @@ public final class LiquidGlassNavBar {
         return SharedPref.getBooleanPref(Settings.GLASS_WHITE_HEADER_TITLE);
     }
 
-    static boolean reelsBlur() {
-        return effectsActive() && SharedPref.getBooleanPref(Settings.GLASS_REELS_BLUR);
-    }
-
     static boolean reelsFullScreen() {
         return SharedPref.getBooleanPref(Settings.GLASS_REELS_FULL_SCREEN);
     }
@@ -88,11 +84,6 @@ public final class LiquidGlassNavBar {
 
     static boolean glassComments() {
         return effectsActive() && SharedPref.getBooleanPref(Settings.GLASS_COMMENTS);
-    }
-
-    public static boolean reelsBlurActive() {
-        return barActive() && !solid() && reelsBlur()
-                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
     }
 
     /**
@@ -179,16 +170,7 @@ public final class LiquidGlassNavBar {
         return findId((android.content.Context) activity, name);
     }
 
-    private static final java.util.Map<String, Integer> TEST_IDS = new java.util.HashMap<>();
-
-    static void idForTests(String name, Integer id) {
-        if (id == null) TEST_IDS.remove(name);
-        else TEST_IDS.put(name, id);
-    }
-
     static int findId(android.content.Context context, String name) {
-        Integer forced = TEST_IDS.get(name);
-        if (forced != null) return forced;
         if (context == null) return 0;
         Resources res = context.getResources();
         int id = res.getIdentifier(name, "id", context.getPackageName());

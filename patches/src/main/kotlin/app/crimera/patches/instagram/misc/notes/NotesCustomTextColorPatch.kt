@@ -48,12 +48,22 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val NOTES_EXTENSION_DESCRIPTOR = "$PATCHES_DESCRIPTOR/notes/NotesCustomColorPatch;"
 private const val EMPTY_NOTE_CONFIG_HELPER = "\$meloCreateEmptyNoteConfig"
+private const val SYNC_PLAYBACK_COLOR_HELPER = "\$meloSyncPlaybackColor"
+private const val COMPOSE_MUTABLE_STATE_CLASS = "Landroidx/compose/runtime/MutableState;"
 private const val NOTE_BUBBLE_VIEW_CLASS = "Lcom/instagram/direct/inbox/notes/ui/NoteBubbleView;"
 private const val NOTES_CREATION_BUBBLE_VIEW_CLASS =
     "Linstagram/features/direct/inbox/notes/creation/presentation/view/NotesCreationBubbleView;"
+
+internal data class PlaybackColorBindings(
+    val primaryColorMethod: MethodReference,
+    val playbackColorStateField: FieldReference,
+    val composeColorCtor: MethodReference,
+    val setStateMethod: MethodReference,
+)
 
 internal data class NoteCustomThemeSlots(
     val bgSlot: Int,
@@ -120,7 +130,11 @@ val notesCustomTextColorPatch = patch(
         // 5. Hook NotesCreationBubbleView live preview (both themed 4-arg & default reset 1-arg).
         patchCreationBubblePreview()
 
-        // 6. Hook NoteBubbleView render & text setters so custom text color sticks across all note types.
+        // 6. Hook creation primary-color helper (equalizer, Compose music play button, poll, location icons)
+        //    and expose a live sync helper so changing custom text color updates the Compose play button.
+        patchCreationAccessoryColors(creationFragmentClass, bubblePickerMatch.method)
+
+        // 7. Hook NoteBubbleView render & text setters so custom text color sticks across all note types.
         patchNoteBubbleRendering(setColorCustomTheme, themeBindings.bubblePrimaryIntField)
 
         enableSettings("notesCustomTextColor")
@@ -824,4 +838,168 @@ private fun patchNoteBubbleRendering(
             )
         }
     }
+}
+
+private fun patchCreationAccessoryColors(
+    creationFragmentClass: String,
+    bubblePickerMethod: MutableMethod,
+) {
+    if (!AccessFlags.STATIC.isSet(bubblePickerMethod.accessFlags) &&
+        bubblePickerMethod.definingClass == creationFragmentClass
+    ) {
+        bubblePickerMethod.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $NOTES_EXTENSION_DESCRIPTOR->recordActiveCreationFragment(Ljava/lang/Object;)V",
+        )
+    }
+
+    val playbackMatch = Fingerprint(
+        filters = listOf(resourceLiteral(ResourceType.ID, "music_note_playback_button_compose_view")),
+    )
+    val emitInsns = playbackMatch.method.implementation?.instructions
+        ?: throw PatchException("Music playback Compose setup method has no instructions")
+    val resIdx = playbackMatch.instructionMatches.first().index
+    val bindings = resolvePlaybackColorBindings(emitInsns, resIdx, creationFragmentClass)
+
+    val creationClassDef = mutableClassDefBy(creationFragmentClass)
+    val primaryMethod = creationClassDef.methods.firstOrNull { method ->
+        method.name == bindings.primaryColorMethod.name &&
+            method.returnType == "I" &&
+            method.parameterTypes.size == 1 &&
+            method.parameterTypes[0].toString() == creationFragmentClass
+    } ?: throw PatchException(
+        "Failed to resolve mutable primary color method ${bindings.primaryColorMethod.name} on $creationFragmentClass",
+    )
+
+    primaryMethod.findInstructionIndicesReversed { opcode == Opcode.RETURN }.forEach { retIdx ->
+        val retReg = (primaryMethod.getInstruction(retIdx) as? OneRegisterInstruction)?.registerA
+            ?: throw PatchException("Unexpected RETURN instruction in ${primaryMethod.name}")
+        primaryMethod.addInstructions(
+            retIdx,
+            """
+                invoke-static/range {p0 .. p0}, $NOTES_EXTENSION_DESCRIPTOR->recordActiveCreationFragment(Ljava/lang/Object;)V
+                invoke-static/range {v$retReg .. v$retReg}, $NOTES_EXTENSION_DESCRIPTOR->overridePrimaryTextColor(I)I
+                move-result v$retReg
+            """.trimIndent(),
+        )
+    }
+
+    addSyncPlaybackColorHelper(creationFragmentClass, bindings)
+}
+
+internal fun resolvePlaybackColorBindings(
+    insns: List<Instruction>,
+    resIdx: Int,
+    creationFragmentClass: String,
+): PlaybackColorBindings {
+    val searchEnd = minOf(insns.lastIndex, resIdx + 60)
+
+    val primaryCallIdx = (resIdx + 1..searchEnd).firstOrNull { idx ->
+        val inst = insns[idx]
+        if (inst.opcode != Opcode.INVOKE_STATIC && inst.opcode != Opcode.INVOKE_STATIC_RANGE) return@firstOrNull false
+        val ref = (inst as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstOrNull false
+        ref.definingClass == creationFragmentClass &&
+            ref.returnType == "I" &&
+            ref.parameterTypes.size == 1 &&
+            ref.parameterTypes[0].toString() == creationFragmentClass
+    } ?: throw PatchException("Failed to locate Notes creation primary color call after playback ComposeView")
+
+    val primaryColorMethod = (insns[primaryCallIdx] as ReferenceInstruction).reference as MethodReference
+
+    val stateField = (primaryCallIdx - 1 downTo maxOf(resIdx, primaryCallIdx - 14)).firstNotNullOfOrNull { idx ->
+        val inst = insns[idx]
+        if (inst.opcode != Opcode.IGET_OBJECT) return@firstNotNullOfOrNull null
+        val ref = (inst as? ReferenceInstruction)?.reference as? FieldReference ?: return@firstNotNullOfOrNull null
+        if (ref.definingClass == creationFragmentClass && ref.type == COMPOSE_MUTABLE_STATE_CLASS) ref else null
+    } ?: throw PatchException("Failed to locate playback button MutableState field on $creationFragmentClass")
+
+    val ctorSearchEnd = minOf(insns.lastIndex, primaryCallIdx + 16)
+    val ctorIdx = (primaryCallIdx + 1..ctorSearchEnd).firstOrNull { idx ->
+        val inst = insns[idx]
+        if (inst.opcode != Opcode.INVOKE_DIRECT && inst.opcode != Opcode.INVOKE_DIRECT_RANGE) return@firstOrNull false
+        val ref = (inst as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstOrNull false
+        ref.name == "<init>" &&
+            !ref.definingClass.startsWith("Ljava/") &&
+            ref.parameterTypes.size == 1 &&
+            ref.parameterTypes[0].toString() == "J"
+    } ?: throw PatchException("Failed to locate Compose Color wrapper constructor after ${primaryColorMethod.name}")
+
+    val composeColorCtor = (insns[ctorIdx] as ReferenceInstruction).reference as MethodReference
+
+    val setSearchEnd = minOf(insns.lastIndex, ctorIdx + 8)
+    val setStateMethod = (ctorIdx + 1..setSearchEnd).firstNotNullOfOrNull { idx ->
+        val inst = insns[idx]
+        if (inst.opcode != Opcode.INVOKE_INTERFACE && inst.opcode != Opcode.INVOKE_INTERFACE_RANGE) {
+            return@firstNotNullOfOrNull null
+        }
+        val ref = (inst as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstNotNullOfOrNull null
+        if (ref.definingClass == COMPOSE_MUTABLE_STATE_CLASS &&
+            ref.returnType == "V" &&
+            ref.parameterTypes.size == 1 &&
+            ref.parameterTypes[0].toString() == "Ljava/lang/Object;"
+        ) {
+            ref
+        } else {
+            null
+        }
+    } ?: throw PatchException("Failed to locate MutableState value setter after ${composeColorCtor.definingClass}.<init>")
+
+    return PlaybackColorBindings(
+        primaryColorMethod = primaryColorMethod,
+        playbackColorStateField = stateField,
+        composeColorCtor = composeColorCtor,
+        setStateMethod = setStateMethod,
+    )
+}
+
+private fun addSyncPlaybackColorHelper(
+    creationFragmentClass: String,
+    bindings: PlaybackColorBindings,
+) {
+    val owner = mutableClassDefBy(creationFragmentClass)
+    if (owner.methods.any { it.name == SYNC_PLAYBACK_COLOR_HELPER }) {
+        return
+    }
+    val stateFieldDesc =
+        "${bindings.playbackColorStateField.definingClass}->${bindings.playbackColorStateField.name}:${bindings.playbackColorStateField.type}"
+    val primaryMethodDesc =
+        "${bindings.primaryColorMethod.definingClass}->${bindings.primaryColorMethod.name}($creationFragmentClass)I"
+    val colorClass = bindings.composeColorCtor.definingClass
+    val colorCtorDesc = "$colorClass-><init>(J)V"
+    val setStateDesc =
+        "${bindings.setStateMethod.definingClass}->${bindings.setStateMethod.name}(Ljava/lang/Object;)V"
+
+    val helper = ImmutableMethod(
+        creationFragmentClass,
+        SYNC_PLAYBACK_COLOR_HELPER,
+        listOf(ImmutableMethodParameter("Ljava/lang/Object;", emptySet(), null)),
+        "V",
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.SYNTHETIC.value,
+        emptySet(),
+        emptySet(),
+        MutableMethodImplementation(5),
+    ).toMutable().apply {
+        addInstructions(0, "return-void")
+        val doneLabel = getInstruction(0)
+        addInstructionsWithLabels(
+            0,
+            """
+                instance-of v0, p0, $creationFragmentClass
+                if-eqz v0, :melo_done
+                check-cast p0, $creationFragmentClass
+                iget-object v0, p0, $stateFieldDesc
+                if-eqz v0, :melo_done
+                invoke-static {p0}, $primaryMethodDesc
+                move-result v1
+                int-to-long v1, v1
+                const/16 v3, 0x20
+                shl-long/2addr v1, v3
+                new-instance v3, $colorClass
+                invoke-direct {v3, v1, v2}, $colorCtorDesc
+                invoke-interface {v0, v3}, $setStateDesc
+            """.trimIndent(),
+            ExternalLabel("melo_done", doneLabel),
+        )
+    }
+    owner.methods.add(helper)
 }

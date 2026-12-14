@@ -22,7 +22,6 @@ import androidx.annotation.Nullable;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import app.morphe.extension.instagram.patches.navigation.liquidglass.ReelsOverlayLifter;
 import app.morphe.extension.instagram.utils.Pref;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
@@ -61,10 +60,6 @@ public final class ReelSeekTouch {
             applyStripPlacement(strip);
         }
         strip.setOnTouchListener(instagram == null ? null : new Gate(instagram));
-    }
-
-    public static void refreshStripPlacement(@Nullable View strip) {
-        if (strip != null) applyStripPlacement(strip);
     }
 
     static void applyStripPlacement(View strip) {
@@ -110,7 +105,7 @@ public final class ReelSeekTouch {
                 }
             }
 
-            float shiftPx = -offsetDp * density - ReelsOverlayLifter.liftFor(strip);
+            float shiftPx = -offsetDp * density;
             if (extraPx > 0 && !isBottomAnchored(lp)) {
                 // Non-bottom-gravity containers expand downward/centered: shift up so extra height
                 // reaches above the seekbar rather than down into the nav bar.

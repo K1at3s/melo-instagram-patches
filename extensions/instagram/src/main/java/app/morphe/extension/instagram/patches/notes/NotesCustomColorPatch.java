@@ -29,7 +29,9 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.InputFilter;
+import android.text.Spanned;
 import android.text.TextWatcher;
+import android.text.style.ImageSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -70,6 +72,7 @@ public final class NotesCustomColorPatch {
     static final int SENTINEL_TEXT_COLOR = 0x014D4501;
     static final int SENTINEL_BUBBLE_COLOR = 0x014D4502;
     private static final int COMPOSE_TILE_DP = 31;
+    private static final String SYNC_PLAYBACK_COLOR_HELPER = "$meloSyncPlaybackColor";
 
     private static final int[] CURATED_SWATCHES = {
             0xFFFFFFFF, // Crisp White
@@ -90,7 +93,10 @@ public final class NotesCustomColorPatch {
             Collections.synchronizedMap(new WeakHashMap<>());
 
     private static volatile WeakReference<View> activeCreationBubbleRef = new WeakReference<>(null);
+    private static volatile WeakReference<Object> activeCreationFragmentRef = new WeakReference<>(null);
     private static volatile WeakReference<View> activeComposeViewRef = new WeakReference<>(null);
+    private static volatile Method syncPlaybackColorMethod;
+    private static volatile Class<?> syncPlaybackColorOwnerClass;
     private static volatile NoteSymbolTileDrawable cachedTextTileDrawable;
     private static volatile NoteSymbolTileDrawable cachedBubbleTileDrawable;
 
@@ -139,6 +145,20 @@ public final class NotesCustomColorPatch {
             return originalArgb;
         }
         Integer parsed = parseColorOrNull(Pref.notesCustomBubbleColorHex());
+        return parsed != null ? parsed : originalArgb;
+    }
+
+    public static void recordActiveCreationFragment(Object fragment) {
+        if (fragment != null) {
+            activeCreationFragmentRef = new WeakReference<>(fragment);
+        }
+    }
+
+    public static int overridePrimaryTextColor(int originalArgb) {
+        if (!Pref.notesCustomTextColorEnabled()) {
+            return originalArgb;
+        }
+        Integer parsed = parseColorOrNull(Pref.notesCustomTextColorHex());
         return parsed != null ? parsed : originalArgb;
     }
 
@@ -193,6 +213,7 @@ public final class NotesCustomColorPatch {
         if (hasActiveCustomColor()) {
             applyCreationBubbleCustomColors(bubbleView);
         }
+        syncCreationPlaybackButtonColor();
     }
 
     public static void onNoteBubbleThemeApplied(View bubbleView, Integer parsedPrimaryColor) {
@@ -290,6 +311,7 @@ public final class NotesCustomColorPatch {
         if (hasActiveCustomColor()) {
             Pref.setNotesCustomTextColorEnabled(false);
             Pref.setNotesCustomBubbleColorEnabled(false);
+            syncCreationPlaybackButtonColor();
             refreshBubbleEditorTiles();
             syncBubbleEditorButtonsAfterToggle();
         }
@@ -556,6 +578,7 @@ public final class NotesCustomColorPatch {
             tv.setTextColor(textColor);
             if (applyHint) {
                 tv.setHintTextColor(hintColorFor(textColor));
+                tintTextViewDrawables(tv, textColor);
             }
             return;
         }
@@ -564,6 +587,57 @@ public final class NotesCustomColorPatch {
             for (int i = 0; i < group.getChildCount(); i++) {
                 applyDescendantTextColor(group.getChildAt(i), textColor, applyHint);
             }
+        }
+    }
+
+    private static void tintTextViewDrawables(TextView tv, int textColor) {
+        tintDrawableArray(tv.getCompoundDrawablesRelative(), textColor);
+        tintDrawableArray(tv.getCompoundDrawables(), textColor);
+        CharSequence text = tv.getText();
+        if (text instanceof Spanned) {
+            Spanned spanned = (Spanned) text;
+            ImageSpan[] spans = spanned.getSpans(0, spanned.length(), ImageSpan.class);
+            if (spans != null) {
+                for (ImageSpan span : spans) {
+                    if (span == null) {
+                        continue;
+                    }
+                    Drawable d = span.getDrawable();
+                    if (d != null) {
+                        d.mutate().setColorFilter(textColor, PorterDuff.Mode.SRC_IN);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void tintDrawableArray(Drawable[] drawables, int textColor) {
+        if (drawables == null) {
+            return;
+        }
+        for (Drawable drawable : drawables) {
+            if (drawable != null) {
+                drawable.mutate().setColorFilter(textColor, PorterDuff.Mode.SRC_IN);
+            }
+        }
+    }
+
+    static void syncCreationPlaybackButtonColor() {
+        Object fragment = activeCreationFragmentRef.get();
+        if (fragment == null) {
+            return;
+        }
+        try {
+            Class<?> ownerClass = fragment.getClass();
+            Method helper = syncPlaybackColorMethod;
+            if (helper == null || syncPlaybackColorOwnerClass != ownerClass) {
+                helper = ownerClass.getDeclaredMethod(SYNC_PLAYBACK_COLOR_HELPER, Object.class);
+                helper.setAccessible(true);
+                syncPlaybackColorMethod = helper;
+                syncPlaybackColorOwnerClass = ownerClass;
+            }
+            helper.invoke(null, fragment);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -759,6 +833,7 @@ public final class NotesCustomColorPatch {
                         Pref.setNotesCustomBubbleColorHex(finalHex);
                     }
                     applyCreationBubbleCustomColors(activeCreationBubbleRef.get());
+                    syncCreationPlaybackButtonColor();
                     refreshBubbleEditorTiles();
                     syncBubbleEditorButtonsAfterToggle();
                 })
@@ -769,6 +844,7 @@ public final class NotesCustomColorPatch {
                         Pref.setNotesCustomBubbleColorEnabled(false);
                     }
                     resetAndReapplyCreationBubble(activeCreationBubbleRef.get(), isTextColor, !isTextColor);
+                    syncCreationPlaybackButtonColor();
                     refreshBubbleEditorTiles();
                     syncBubbleEditorButtonsAfterToggle();
                 })

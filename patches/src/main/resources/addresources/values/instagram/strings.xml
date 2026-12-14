@@ -221,8 +221,6 @@
     <string name="piko_glass_header_buttons_desc">Adds refracting glass circles behind Home and Explore header icon buttons</string>
     <string name="piko_glass_white_header_title">White header title</string>
     <string name="piko_glass_white_header_title_desc">Keeps the Home header title crisp white while posts scroll behind it</string>
-    <string name="piko_glass_reels_blur">Blur under Reels</string>
-    <string name="piko_glass_reels_blur_desc">Extends Reels under the floating pill so scrolling videos blur through the bar instead of showing a black bottom bar</string>
     <string name="piko_glass_reels_full_screen">Full screen Reels</string>
     <string name="piko_glass_reels_full_screen_desc">Extends portrait Reels behind the status bar</string>
     <string name="piko_glass_reels_clear_glass">Clearer glass on Reels</string>
@@ -282,7 +280,10 @@
     <string name="piko_notes_bubble_color_title">Thought bubble color</string>
     <string name="piko_notes_preview_sample">Custom Note Preview</string>
     <string name="piko_enable_notes_custom_text_color">Custom color for Notes text &amp; bubble</string>
-    <string name="piko_enable_notes_custom_text_color_desc">Adds text and thought-bubble color buttons at the start of the Notes Bubble Editor color row</string>
+    <string name="piko_enable_notes_custom_text_color_desc">Adds text and thought-bubble color buttons in Notes Bubble Editor (higher account risk — sends custom color payloads to Instagram)</string>
+    <string name="piko_notes_risk_warning_title">Account risk warning</string>
+    <string name="piko_notes_risk_warning_message">Custom color for Notes sends non-standard hex colors to Instagram\'s servers when posting a Note. Server-side checks may flag or restrict accounts using custom Note colors.\n\nUse this feature at your own risk (testing on a secondary account is recommended).</string>
+    <string name="piko_notes_risk_enable">Enable anyway</string>
     <string name="piko_ephemeral_caption">Show how ephemeral media was received</string>
     <string name="piko_ephemeral_caption_desc">Adds a line under photos and videos that were sent as ephemeral media saying how they were sent and until when they are available</string>
     <string name="piko_ephemeral_received_once">Received to view once</string>
@@ -897,4 +898,18 @@
     <string name="piko_block_chat_reels_desc">Keep reels shared inside chats closed when tapped.</string>
     <string name="piko_chat_reels_new_message_banner">New message after this reel</string>
     <string name="piko_chat_reels_blocked_toast">Reels from chats are off</string>
+    <string name="piko_category_security">Security</string>
+    <string name="piko_app_lock">App lock</string>
+    <string name="piko_app_lock_desc">Asks for your fingerprint, face or screen lock when opening Instagram and when returning to it. Recent apps preview stays hidden while on.</string>
+    <string name="piko_app_lock_timeout">Lock again after</string>
+    <string name="piko_app_lock_timeout_desc">How long Instagram can stay in the background before locking again</string>
+    <string name="piko_app_lock_timeout_immediately">Right away</string>
+    <string name="piko_app_lock_timeout_1">After 1 minute</string>
+    <string name="piko_app_lock_timeout_5">After 5 minutes</string>
+    <string name="piko_app_lock_timeout_15">After 15 minutes</string>
+    <string name="piko_app_lock_locked">%s is locked</string>
+    <string name="piko_app_lock_prompt">Unlock %s</string>
+    <string name="piko_app_lock_unlock">Unlock</string>
+    <string name="piko_app_lock_use_screen_lock">Use screen lock</string>
+    <string name="piko_app_lock_no_screen_lock">Set a screen lock on your device to use App lock</string>
 </resources>

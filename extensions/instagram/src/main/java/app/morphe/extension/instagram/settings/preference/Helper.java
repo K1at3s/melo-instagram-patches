@@ -7,7 +7,10 @@
 
 package app.morphe.extension.instagram.settings.preference;
 
+import static app.morphe.extension.instagram.utils.IgStr.str;
+
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.preference.Preference;
 import android.preference.PreferenceScreen;
@@ -19,6 +22,7 @@ import java.util.function.BooleanSupplier;
 
 import app.morphe.extension.instagram.patches.ReelsPlayback;
 import app.morphe.extension.instagram.patches.dm.InboxLock;
+import app.morphe.extension.instagram.patches.privacy.AppLock;
 
 import app.morphe.extension.instagram.settings.preference.widgets.SwitchPref;
 import app.morphe.extension.instagram.settings.preference.widgets.ListPref;
@@ -31,6 +35,7 @@ import app.morphe.extension.instagram.settings.preference.widgets.NavigationBarP
 import app.morphe.extension.instagram.settings.preference.widgets.NavigationStartupPreference;
 import app.morphe.extension.instagram.settings.SettingsRestart;
 import app.morphe.extension.instagram.settings.Settings;
+import app.morphe.extension.instagram.settings.preference.widgets.InstagramPreferenceStyle;
 import app.morphe.extension.instagram.theme.MaterialYouTheme;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.Logger;
@@ -220,6 +225,13 @@ public class Helper {
                         });
                         return false;
                     }
+                    if (Settings.ENABLE_NOTES_CUSTOM_TEXT_COLOR.key.equals(key)
+                            && val
+                            && !SharedPref.getBooleanPref(Settings.ENABLE_NOTES_CUSTOM_TEXT_COLOR)
+                            && context instanceof Activity) {
+                        confirmEnableNotesCustomColor(preference, previousValue);
+                        return false;
+                    }
                     saved = SharedPref.setBooleanPref(key, val);
                 } else if (newValClass.equals("String")) {
                     String val = (String) newValue;
@@ -235,6 +247,8 @@ public class Helper {
                 if (saved) {
                     if (Settings.RESUME_REELS_AFTER_SCROLLING.key.equals(key)) {
                         ReelsPlayback.onSettingChanged();
+                    } else if (Settings.APP_LOCK.key.equals(key) && newValue instanceof Boolean) {
+                        AppLock.onEnabledChanged((Boolean) newValue);
                     }
                     SettingsRestart.markChanged(key, previousValue, newValue);
                 }
@@ -246,6 +260,23 @@ public class Helper {
             Logger.printException(() -> "Failed setting pref: ", ex);
             return false;
         }
+    }
+
+    private void confirmEnableNotesCustomColor(Preference preference, Object previousValue) {
+        new AlertDialog.Builder(InstagramPreferenceStyle.dialogContext(context))
+                .setTitle(str("piko_notes_risk_warning_title"))
+                .setMessage(str("piko_notes_risk_warning_message"))
+                .setNegativeButton(str("piko_cancel"), null)
+                .setPositiveButton(str("piko_notes_risk_enable"), (dialog, which) -> {
+                    String key = Settings.ENABLE_NOTES_CUSTOM_TEXT_COLOR.key;
+                    if (SharedPref.setBooleanPref(key, true)) {
+                        SettingsRestart.markChanged(key, previousValue, Boolean.TRUE);
+                        if (preference instanceof SwitchPreference) {
+                            ((SwitchPreference) preference).setChecked(true);
+                        }
+                    }
+                })
+                .show();
     }
 
     private Object getValue(Preference preference) {

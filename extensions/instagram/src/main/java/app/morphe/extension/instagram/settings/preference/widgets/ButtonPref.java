@@ -248,6 +248,9 @@ public class ButtonPref extends Preference {
         if(key.equals(Constants.PIKO_FRAGMENT_INSTANTS)){
             return UI.DRAWABLE_INSTANTS_ICON;
         }
+        if (key.equals(Constants.PIKO_FRAGMENT_SECURITY)) {
+            return UI.DRAWABLE_LOCK_ICON;
+        }
         return null;
     }
 
