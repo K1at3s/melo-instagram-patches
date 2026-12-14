@@ -122,10 +122,10 @@ public class Settings {
     public static final BooleanSetting GLASS_REELS_FULL_SCREEN = new BooleanSetting("liquid_glass_reels_full_screen", false, NOT_REQUIRED);
     public static final BooleanSetting GLASS_REELS_CLEAR_GLASS = new BooleanSetting("liquid_glass_reels_clear_glass", true, NOT_REQUIRED);
     public static final BooleanSetting GLASS_SOLID_REELS = new BooleanSetting("liquid_glass_solid_reels", false, REQUIRED);
-    public static final BooleanSetting GLASS_SHARE_MENU = new BooleanSetting("liquid_glass_share_menu", true, NOT_REQUIRED);
-    public static final BooleanSetting GLASS_SHARE_BUTTONS = new BooleanSetting("glass_look_share_buttons", true, NOT_REQUIRED);
-    public static final BooleanSetting GLASS_COMMENTS = new BooleanSetting("liquid_glass_comments", true, NOT_REQUIRED);
-    public static final BooleanSetting GLASS_COMMENTS_FIELD = new BooleanSetting("glass_look_comments_field", true, NOT_REQUIRED);
+    public static final BooleanSetting GLASS_SHARE_MENU = new BooleanSetting("liquid_glass_share_menu", false, NOT_REQUIRED);
+    public static final BooleanSetting GLASS_SHARE_BUTTONS = new BooleanSetting("glass_look_share_buttons", false, NOT_REQUIRED);
+    public static final BooleanSetting GLASS_COMMENTS = new BooleanSetting("liquid_glass_comments", false, NOT_REQUIRED);
+    public static final BooleanSetting GLASS_COMMENTS_FIELD = new BooleanSetting("glass_look_comments_field", false, NOT_REQUIRED);
     public static final StringSetting GLASS_BLUR_RADIUS = new StringSetting("liquid_glass_blur_radius", "16", NOT_REQUIRED);
     public static final StringSetting GLASS_REFRACTION = new StringSetting("liquid_glass_refraction", "60", NOT_REQUIRED);
     public static final StringSetting GLASS_OPACITY = new StringSetting("liquid_glass_opacity", "55", NOT_REQUIRED);
