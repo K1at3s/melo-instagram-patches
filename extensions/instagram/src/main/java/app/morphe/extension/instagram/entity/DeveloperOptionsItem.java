@@ -71,7 +71,9 @@ public class DeveloperOptionsItem {
             int universalId = (int) new Entity().getMethod(universalIdHelperClass, "A00", new Class[]{long.class}, mobileConfigSpecifier);
             return String.valueOf(universalId);
         } catch (Exception e){
-            PikoUtils.logger(e);
+            // Never let logging break flag decoding (e.g. off-device, where PikoUtils
+            // static init touches Android classes that may not exist).
+            try { PikoUtils.logger(e); } catch (Throwable ignored) {}
         }
         return "0";
     }
