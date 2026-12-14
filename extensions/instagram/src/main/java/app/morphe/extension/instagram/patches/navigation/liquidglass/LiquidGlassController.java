@@ -178,7 +178,14 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         }
 
         android.view.Window window = BackdropSampler.windowOf(bar.getContext());
-        if (window != null && !preview) TouchRouter.install(window, lens);
+        if (window != null && !preview) {
+            TouchRouter router = TouchRouter.install(window, lens);
+            if (router != null) {
+                router.setTouchCallbacks(
+                        () -> { if (scrollHide != null) scrollHide.onFingerDown(); },
+                        () -> { if (scrollHide != null) scrollHide.show(); });
+            }
+        }
 
         if (!preview) REAL.add(this);
         bar.getViewTreeObserver().addOnPreDrawListener(this);

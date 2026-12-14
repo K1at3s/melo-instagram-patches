@@ -33,6 +33,8 @@ final class ScrollHideNav {
     private float translation;
     private long lastScrollUptime;
     private boolean springing;
+    /** Finger lifted: spring home and ignore momentum scrolls until the next touch down. */
+    private boolean released;
 
     ScrollHideNav(View... targets) {
         this.targets = targets;
@@ -91,6 +93,12 @@ final class ScrollHideNav {
 
     private void onScrollDy(int dy) {
         if (dy == 0) return;
+        if (released) {
+            // Finger is off: momentum must not drag the bar back down while it springs home
+            // (iOS springs back on release, momentum unseen). Next touch down re-arms follow.
+            lastScrollUptime = SystemClock.uptimeMillis();
+            return;
+        }
         if (springing) {
             // resume from wherever the spring had got to
             View first = firstTarget();
@@ -106,6 +114,7 @@ final class ScrollHideNav {
 
     private void springBack() {
         if (firstTarget() == null) { translation = 0f; return; }
+        if (translation == 0f && !springing) return;
         springing = true;
         for (View t : targets) {
             if (t == null) continue;
@@ -125,8 +134,14 @@ final class ScrollHideNav {
         }
     }
 
+    /** Finger lifted off the content: spring home now, ignore momentum until next touch. */
     void show() {
+        released = true;
         springBack();
+    }
+
+    void onFingerDown() {
+        released = false;
     }
 
     private View firstTarget() {
