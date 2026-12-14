@@ -21,7 +21,7 @@ Instagram patches for [Morphe](https://morphe.software), built on [Piko](https:/
    ```text
    https://github.com/kuntal-devrat/Melo
    ```
-   *(Direct bundle JSON URL: `https://raw.githubusercontent.com/kuntal-devrat/Melo/main/patches-bundle.json`)*
+   *(Direct bundle JSON URL: `https://raw.githubusercontent.com/kuntal-devrat/Melo/main/patches-bundle.json`, or switch to **Use pre-releases** / `https://raw.githubusercontent.com/kuntal-devrat/Melo/dev/patches-bundle.json` for `dev` builds)*
 3. Select your Instagram `458.0.0.58.163` `.apkm` split bundle, choose your patches, and patch.
 
 Prebuilt `.mpp` bundles are also available on [GitHub Releases](https://github.com/kuntal-devrat/Melo/releases).

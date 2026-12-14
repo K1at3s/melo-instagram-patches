@@ -211,6 +211,8 @@
     <string name="piko_glass_haptics_desc">Subtle haptic tick as you glide across tabs</string>
     <string name="piko_glass_blur_videos">Blur behind videos</string>
     <string name="piko_glass_blur_videos_desc">Selects Instagram\'s TextureView player so feed and Reels videos blur under the glass</string>
+    <string name="piko_glass_bottom_blur">Bottom edge blur</string>
+    <string name="piko_glass_bottom_blur_desc">Soft progressive blur behind and around the floating pill bar</string>
     <string name="piko_glass_effects">Liquid Glass elsewhere</string>
     <string name="piko_glass_effects_desc">Applies iOS 26 glass to Home and Explore headers, Reels, share menu, and comments</string>
     <string name="piko_glass_header_blur">Header blur</string>
@@ -219,8 +221,8 @@
     <string name="piko_glass_header_buttons_desc">Adds refracting glass circles behind Home and Explore header icon buttons</string>
     <string name="piko_glass_white_header_title">White header title</string>
     <string name="piko_glass_white_header_title_desc">Keeps the Home header title crisp white while posts scroll behind it</string>
-    <string name="piko_glass_reels_blur">Reels ambient light</string>
-    <string name="piko_glass_reels_blur_desc">Samples a thin lower strip of each Reel to cast a soft ambient glow under the pill navbar while keeping native Reels layout and controls untouched</string>
+    <string name="piko_glass_reels_blur">Blur under Reels</string>
+    <string name="piko_glass_reels_blur_desc">Extends Reels under the floating pill so scrolling videos blur through the bar instead of showing a black bottom bar</string>
     <string name="piko_glass_reels_full_screen">Full screen Reels</string>
     <string name="piko_glass_reels_full_screen_desc">Extends portrait Reels behind the status bar</string>
     <string name="piko_glass_reels_clear_glass">Clearer glass on Reels</string>

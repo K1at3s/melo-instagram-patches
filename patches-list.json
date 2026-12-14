@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.1.5",
+  "version": "0.1.6-dev.1",
   "patches": [
     {
       "name": "Add settings",
@@ -2292,7 +2292,7 @@
     },
     {
       "name": "Theme",
-      "description": "Adds Material You and AMOLED controls to Piko settings on Android 12 and later. On Android 8\u201311, it applies a fixed Material You-style theme or an optional AMOLED theme.",
+      "description": "Adds Material You and AMOLED controls to Piko settings on Android 12 and later. On Android 8–11, it applies a fixed Material You-style theme or an optional AMOLED theme.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2320,8 +2320,8 @@
       "options": [
         {
           "key": "amoled",
-          "title": "Pure-black AMOLED theme for Android 8\u201311",
-          "description": "Use a fixed pure-black AMOLED theme instead of the fixed Material You-style theme on Android 8\u201311. On Android 12 and later, use the AMOLED control in Piko settings.",
+          "title": "Pure-black AMOLED theme for Android 8–11",
+          "description": "Use a fixed pure-black AMOLED theme instead of the fixed Material You-style theme on Android 8–11. On Android 12 and later, use the AMOLED control in Piko settings.",
           "required": false,
           "type": "boolean (Kotlin reflection is not available)",
           "default": false,

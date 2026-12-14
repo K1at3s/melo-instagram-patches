@@ -112,6 +112,7 @@ public class Settings {
     public static final BooleanSetting GLASS_SWITCH_AFTER_GLIDE = new BooleanSetting("liquid_glass_switch_after_glide", true, NOT_REQUIRED);
     public static final BooleanSetting GLASS_HAPTICS = new BooleanSetting("liquid_glass_haptics", true, NOT_REQUIRED);
     public static final BooleanSetting GLASS_BLUR_VIDEOS = new BooleanSetting("liquid_glass_blur_videos", true, REQUIRED);
+    public static final BooleanSetting GLASS_BOTTOM_BLUR = new BooleanSetting("liquid_glass_bottom_blur", true, NOT_REQUIRED);
     public static final BooleanSetting GLASS_EFFECTS = new BooleanSetting("glass_effects_enabled", true, REQUIRED);
     public static final BooleanSetting GLASS_HEADER_BLUR = new BooleanSetting("liquid_glass_header_blur", true, REQUIRED);
     public static final BooleanSetting GLASS_HEADER_BUTTONS = new BooleanSetting("liquid_glass_header_buttons", true, REQUIRED);

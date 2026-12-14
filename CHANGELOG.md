@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.6-dev.1
+- Added **`dev` pre-release channel** with GitHub pre-release workflow (`v*-dev.*`) and automated `dev -> main` draft PR tracking
+- Added **Bottom edge blur** toggle under **Melo Settings > Appearance > Liquid Glass navigation bar > Customize Liquid Glass** (ON by default) to turn the progressive blur band around the floating pill bar on or off
+- Restored **Blur under Reels** (`GLASS_REELS_BLUR`): extends scrolling Reels cleanly beneath the floating pill bar instead of a black bottom bar, using translation-only `ReelsOverlayLifter` for captions, UFI, and seekbar (resets cleanly while comments or bottom sheets are open)
+
 ## v0.1.5
 - Added **Swipe through a chat's photos and posts** and **Swipe through a chat's reels** (with full Instagram `458.0.0.58.163` compatibility)
 - Kept Reels viewport & overlays completely native (`contentBehindBar = false` on Reels) for zero zoom, zero downward shift, untouched pause/mute buttons, and 120 FPS swiping

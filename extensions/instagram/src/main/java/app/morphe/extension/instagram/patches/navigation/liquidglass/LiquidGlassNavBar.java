@@ -46,6 +46,10 @@ public final class LiquidGlassNavBar {
         return SharedPref.getBooleanPref(Settings.GLASS_BLUR_VIDEOS);
     }
 
+    static boolean bottomBlur() {
+        return SharedPref.getBooleanPref(Settings.GLASS_BOTTOM_BLUR);
+    }
+
     static boolean solid() {
         return SharedPref.getBooleanPref(Settings.GLASS_SOLID);
     }

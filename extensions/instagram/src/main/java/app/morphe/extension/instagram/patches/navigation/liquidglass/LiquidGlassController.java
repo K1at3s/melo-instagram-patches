@@ -53,6 +53,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private SheetInsetFill sheetFill;
     /** The DM inbox's Instants stack, kept above the bar. Null in a preview. */
     private FloatingAboveBar instants;
+    /** Lifts Reels bottom overlays above the floating pill when Blur under Reels is on. Null in a preview. */
+    private ReelsOverlayLifter reelsLifter;
     private final int[] location = new int[2];
     /** How far the bar's container stops short of the screen bottom for the navigation bar. */
     private int bottomInset;
@@ -163,6 +165,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         if (!preview) {
             instants = new FloatingAboveBar(bar.getRootView(),
                     LiquidGlassNavBar.findId(bar.getContext(), "direct_quick_snap_consumption_preview"));
+            reelsLifter = new ReelsOverlayLifter(bar.getRootView(), density);
         }
 
         android.view.Window window = BackdropSampler.windowOf(bar.getContext());
@@ -377,6 +380,15 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         relaidOut = false;
         try {
             enforce(live);
+            if (reelsLifter != null) {
+                try {
+                    boolean liftReels = isBarShown() && isReelsSelected() && contentBehindBar();
+                    reelsLifter.update(liftReels, bar, glass.getPill());
+                } catch (Throwable t) {
+                    reelsLifter = null;
+                    android.util.Log.e(LiquidGlassNavBar.TAG, "Disabling Reels overlay lifter", t);
+                }
+            }
             // A solid bar shows nothing of what's behind it: no copies, redraws or sampling for it.
             boolean solid = styleSource.get().solid;
             if (bar.getVisibility() == View.VISIBLE && !preview && !solid) {
@@ -599,8 +611,11 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             relaidOut = true;
         }
         bottomBlur.setDark(dark);
-        // Keep edge blur off on Reels so Reels retains stock insets and native controls.
-        setShown(bottomBlur, barShown && !style.solid && !style.demoVideoHole && !reelsSelected, live);
+        boolean reelsAllowed = !reelsSelected || LiquidGlassNavBar.reelsBlur();
+        setShown(bottomBlur,
+                barShown && !style.solid && !style.demoVideoHole
+                        && LiquidGlassNavBar.bottomBlur() && reelsAllowed,
+                live);
     }
 
     private static void setShown(View v, boolean shown, boolean live) {
@@ -850,11 +865,14 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     }
 
     /**
-     * Reels keeps its native insets and stops cleanly above the tab bar so overlays, playback
-     * controls, swiping, and comments stay untouched. Everywhere else content scrolls beneath the glass.
+     * Reels keeps its native insets unless Blur under Reels (or solid-bar Reels) is enabled, letting
+     * scrolling videos pass behind the floating glass while overlays stay lifted cleanly above it.
      */
     private boolean contentBehindBar() {
-        return extendContent && !isReelsSelected();
+        NavbarStyle style = styleSource.get();
+        return extendContent && (!isReelsSelected()
+                || (!style.solid && LiquidGlassNavBar.reelsBlur())
+                || (style.solid && LiquidGlassNavBar.solidReels()));
     }
 
     /** False while Instagram hides the bar (gone, collapsed or slid off screen). */

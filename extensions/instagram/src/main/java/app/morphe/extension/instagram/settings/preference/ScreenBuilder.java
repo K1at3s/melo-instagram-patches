@@ -140,6 +140,14 @@ public class ScreenBuilder {
                 ),
                 () -> !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
         ));
+        addPreference(behavior, helper.availableWhen(
+                helper.switchPreference(
+                        str("piko_glass_bottom_blur"),
+                        str("piko_glass_bottom_blur_desc"),
+                        Settings.GLASS_BOTTOM_BLUR
+                ),
+                () -> !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
+        ));
 
         PreferenceCategory effects = addCategory(str("piko_glass_cat_effects"));
         addPreference(effects, helper.switchPreference(
@@ -172,6 +180,15 @@ public class ScreenBuilder {
                 ),
                 () -> SharedPref.getBooleanPref(Settings.GLASS_EFFECTS)
                         && SharedPref.getBooleanPref(Settings.GLASS_HEADER_BLUR)
+        ));
+        addPreference(effects, helper.availableWhen(
+                helper.switchPreference(
+                        str("piko_glass_reels_blur"),
+                        str("piko_glass_reels_blur_desc"),
+                        Settings.GLASS_REELS_BLUR
+                ),
+                () -> SharedPref.getBooleanPref(Settings.GLASS_EFFECTS)
+                        && !SharedPref.getBooleanPref(Settings.GLASS_SOLID)
         ));
         addPreference(effects, helper.availableWhen(
                 helper.switchPreference(

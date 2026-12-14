@@ -10,6 +10,11 @@ on:
         description: 'Release version without leading v (defaults to gradle.properties version)'
         required: false
         default: ''
+      prerelease:
+        description: 'Publish as GitHub pre-release (auto-true on dev branch or pre-release version)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,7 +28,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: main
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -32,7 +36,7 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Resolve release version
+      - name: Resolve release version and channel
         id: version
         shell: bash
         run: |
@@ -43,7 +47,17 @@ jobs:
           fi
           PROP_VER="$(grep -E '^version\s*=' gradle.properties | head -n1 | cut -d= -f2 | xargs)"
           VERSION="${INPUT_VER:-${TAG_VER:-$PROP_VER}}"
+
+          IS_PRERELEASE="false"
+          TARGET_BRANCH="main"
+          if [[ "${{ github.event.inputs.prerelease }}" == "true" ]] || [[ "${{ github.ref }}" == "refs/heads/dev" ]] || [[ "$VERSION" == *-* ]]; then
+            IS_PRERELEASE="true"
+            TARGET_BRANCH="dev"
+          fi
+
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$IS_PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "branch=$TARGET_BRANCH" >> "$GITHUB_OUTPUT"
           sed -i "s/^version = .*/version = ${VERSION}/" gradle.properties
 
       - name: Grant execute permission for gradlew
@@ -66,12 +80,16 @@ jobs:
       - name: Update patches-bundle.json and patches-list.json
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          IS_PRERELEASE: ${{ steps.version.outputs.prerelease }}
+          TARGET_BRANCH: ${{ steps.version.outputs.branch }}
           REPO: ${{ github.repository }}
         run: |
           python3 - <<'PY'
           import datetime, json, os, re
 
           version = os.environ["VERSION"]
+          is_prerelease = os.environ["IS_PRERELEASE"] == "true"
+          branch = os.environ["TARGET_BRANCH"]
           repo = os.environ["REPO"]
           now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
 
@@ -79,19 +97,23 @@ jobs:
           if os.path.exists("CHANGELOG.md"):
               text = open("CHANGELOG.md", "r", encoding="utf-8").read()
               m = re.search(rf"^##\s+v?{re.escape(version)}\s*\n(.*?)(?=^##\s+|\Z)", text, re.M | re.S)
+              if not m and is_prerelease:
+                  m = re.search(r"^##\s+(?:Unreleased|dev)\s*\n(.*?)(?=^##\s+|\Z)", text, re.M | re.S | re.I)
               if m:
                   notes = m.group(1).strip()
 
-          summary = f"Melo v{version} for Instagram 458.0.0.58.163 (Morphe Patcher 2.8.2)"
+          channel_label = "Pre-release" if is_prerelease else "Release"
+          summary = f"Melo v{version} ({channel_label}) for Instagram 458.0.0.58.163 (Morphe Patcher 2.8.2)"
           bundle_desc = f"{summary}\n\n{notes}" if notes else summary
           with open(".release-notes.md", "w", encoding="utf-8") as nf:
-              nf.write(f"Melo v{version} for Instagram `458.0.0.58.163` (Morphe Patcher `2.8.2`).\n\n")
+              nf.write(f"Melo v{version} ({channel_label}) for Instagram `458.0.0.58.163` (Morphe Patcher `2.8.2`).\n\n")
               if notes:
                   nf.write("### What's New\n" + notes + "\n\n")
               nf.write(
                   "### Add directly in Morphe Manager\n"
-                  f"- **Source URL:** `https://github.com/{repo}`\n"
-                  f"- **Direct JSON URL:** `https://raw.githubusercontent.com/{repo}/main/patches-bundle.json`\n"
+                  f"- **Source URL:** `https://github.com/{repo}`"
+                  + (" (enable **Use pre-releases** in Morphe settings)\n" if is_prerelease else "\n")
+                  + f"- **Direct JSON URL (`{branch}`):** `https://raw.githubusercontent.com/{repo}/{branch}/patches-bundle.json`\n"
               )
 
           bundle = {
@@ -114,29 +136,39 @@ jobs:
                   f.write("\n")
           PY
 
-      - name: Sync release metadata to main
+      - name: Sync release metadata to target branch
+        env:
+          TARGET_BRANCH: ${{ steps.version.outputs.branch }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add gradle.properties patches-bundle.json patches-list.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: Release v${{ steps.version.outputs.version }} [skip ci]"
-            git pull --rebase origin main || true
-            git push origin HEAD:main
+            git fetch origin "${TARGET_BRANCH}" || true
+            git pull --rebase origin "${TARGET_BRANCH}" || true
+            git push origin "HEAD:refs/heads/${TARGET_BRANCH}"
           fi
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
+          IS_PRERELEASE: ${{ steps.version.outputs.prerelease }}
         run: |
           MPP="patches/build/libs/patches-${VERSION}.mpp"
           test -f "$MPP"
           TAG="v${VERSION}"
+          PRERELEASE_FLAG=""
+          if [[ "$IS_PRERELEASE" == "true" ]]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$MPP" patches-bundle.json patches-list.json --clobber
+            gh release edit "$TAG" --title "Melo $TAG" --notes-file .release-notes.md $PRERELEASE_FLAG
           else
             gh release create "$TAG" "$MPP" patches-bundle.json patches-list.json \
               --title "Melo $TAG" \
-              --notes-file .release-notes.md
+              --notes-file .release-notes.md \
+              $PRERELEASE_FLAG
           fi
