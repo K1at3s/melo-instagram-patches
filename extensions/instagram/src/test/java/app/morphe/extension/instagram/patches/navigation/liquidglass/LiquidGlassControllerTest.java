@@ -255,7 +255,8 @@ public class LiquidGlassControllerTest {
     }
 
     @Test
-    public void reelsTabStopsManagedContentAbovePillWhileHomeExtendsBehindBar() throws Exception {
+    public void reelsTabKeepsVideoFullBleedAndLiftsOverlaySiblingsAbovePill() throws Exception {
+        SharedPref.setBooleanPref(Settings.GLASS_REELS_CLEAR_GLASS.key, true);
         ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
         Activity activity = controller.get();
         activity.getResources().getDisplayMetrics().density = 2f;
@@ -266,6 +267,20 @@ public class LiquidGlassControllerTest {
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
         contentLp.bottomMargin = 96;
         root.addView(content, contentLp);
+
+        // Simulate a Reels page: full-screen video TextureView + full-screen cover ImageView + overlay ViewGroup.
+        FrameLayout reelPage = new FrameLayout(activity);
+        android.view.TextureView video = new android.view.TextureView(activity);
+        android.widget.ImageView cover = new android.widget.ImageView(activity);
+        FrameLayout overlay = new FrameLayout(activity);
+        reelPage.addView(video, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        reelPage.addView(cover, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        reelPage.addView(overlay, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        content.addView(reelPage, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         LinearLayout bar = new LinearLayout(activity);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -300,21 +315,31 @@ public class LiquidGlassControllerTest {
         decor.layout(0, 0, 400, 1000);
         glassController.onPreDraw();
 
-        // Home tab: content extends behind the pill (bottomMargin == 0 when bottomInset == 0).
-        assertEquals(0, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
+        // Switch to Reels tab with clearer glass on: content stays full-bleed behind the pill
+        // (no black bar), video and cover stay unshifted, and the overlay lifts cleanly above the pill.
+        homeTab.setSelected(false);
+        reelsTab.setSelected(true);
+        glassController.onPreDraw();
 
-        // Switch to Reels tab: content stops cleanly above the glass pill.
+        assertEquals(0, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
+        assertEquals(0f, video.getTranslationY(), 0.001f);
+        assertEquals(0f, cover.getTranslationY(), 0.001f);
+        assertTrue("Expected Reels overlay to lift above the glass pill, got " + overlay.getTranslationY(),
+                overlay.getTranslationY() <= -bar.getHeight());
+
+        // Switching back to Home restores the overlay translation cleanly.
+        reelsTab.setSelected(false);
+        homeTab.setSelected(true);
+        glassController.onPreDraw();
+        assertEquals(0f, overlay.getTranslationY(), 0.001f);
+
+        // When clearer glass on Reels is turned off, Reels stops above the pill instead.
+        SharedPref.setBooleanPref(Settings.GLASS_REELS_CLEAR_GLASS.key, false);
         homeTab.setSelected(false);
         reelsTab.setSelected(true);
         glassController.onPreDraw();
         assertEquals(bar.getLayoutParams().height, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
-        assertTrue(bar.getLayoutParams().height > 96);
-
-        // Switch back to Home tab: content extends behind the pill again.
-        reelsTab.setSelected(false);
-        homeTab.setSelected(true);
-        glassController.onPreDraw();
-        assertEquals(0, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
+        SharedPref.setBooleanPref(Settings.GLASS_REELS_CLEAR_GLASS.key, Settings.GLASS_REELS_CLEAR_GLASS.defaultValue);
 
         bar.removeCallbacks(null);
         controller.destroy();
