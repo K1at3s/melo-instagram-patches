@@ -9,6 +9,7 @@ import android.view.Window;
 
 import java.lang.ref.WeakReference;
 
+import app.morphe.extension.instagram.patches.dm.InboxLock;
 import app.morphe.extension.instagram.utils.Pref;
 
 /**
@@ -31,6 +32,12 @@ public final class Screenshots {
         public void run() {
             Activity activity = resumed.get();
             if (activity == null || !Pref.disableScreenshotDetection()) return;
+            // Inbox lock keeps a locked inbox out of the recents snapshot with this flag on
+            // Android 12 and older; that one is intentional.
+            if (InboxLock.hidesFromRecents(activity)) {
+                HANDLER.postDelayed(this, SWEEP_MS);
+                return;
+            }
             Window window = activity.getWindow();
             if (window != null && (window.getAttributes().flags & FLAG_SECURE) != 0) {
                 window.clearFlags(FLAG_SECURE);
