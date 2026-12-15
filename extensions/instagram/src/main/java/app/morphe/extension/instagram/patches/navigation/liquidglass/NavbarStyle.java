@@ -135,11 +135,12 @@ public final class NavbarStyle {
     int material(boolean dark, int alpha) {
         int r, g, b;
         if (dark) {
-            // iOS 26's dark glass is near-black smoke, not the grey it used to be here: over a
-            // dark reel a light material read as a pale haze instead of glass.
-            r = solid ? 16 : 32;
-            g = solid ? 17 : 34;
-            b = solid ? 20 : 39;
+            // Sampled off the iOS 26 tab bar in dark mode: the material is near-black smoke
+            // (~#0f1014). Anything greyer turns into a pale haze once the video behind it shows
+            // through the blur.
+            r = solid ? 10 : 14;
+            g = solid ? 11 : 15;
+            b = solid ? 13 : 18;
         } else {
             r = 0xFA;
             g = 0xFA;

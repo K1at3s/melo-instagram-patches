@@ -277,8 +277,6 @@ final class LiquidGlassDrawable extends Drawable {
     }
 
     private boolean overMedia;
-    /** Over Reels the Opacity setting is scaled down so video shows through while keeping smoked glass visible over black. */
-    private static final float MEDIA_TINT_SCALE = 0.45f;
 
     void setHostColorHint(Integer color) {
         hostColorHint = color;
@@ -303,8 +301,10 @@ final class LiquidGlassDrawable extends Drawable {
     private float tintTarget() {
         // Measured from iOS Instagram screenshots: the bar is mostly material, ~86% near black
         // in dark mode and ~85% white in light mode, with what's behind it only showing faintly.
-        // The Opacity setting is the base (86% by default).
-        float base = style.opacity * (overMedia ? MEDIA_TINT_SCALE : 1f);
+        // The Opacity setting is the base (55% by default), but over Reels iOS never drops below
+        // roughly 80%: a 55% dark material over a bright video turns into a pale grey pill, which
+        // is not what the iOS bar looks like. So the setting only moves the top half there.
+        float base = overMedia ? 0.55f + 0.45f * style.opacity : style.opacity;
         if (backdropLuminance < 0f || overMedia) return base;
         float extra = dark ? 0.06f * smoothstep(0.45f, 0.85f, backdropLuminance)
                 : 0.05f * (1f - smoothstep(0.22f, 0.62f, backdropLuminance));
