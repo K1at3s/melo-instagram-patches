@@ -212,8 +212,8 @@ public class HookFlags {
     }
 
     /**
-     * Read by patches that force Aura/Plus evaluation gates. Deliberately a live read (not
-     * cached) so the switch takes effect after Instagram's own restart, like the flags.
+     * Read by patches that force the Aura entrypoint gate. Deliberately a live read (not cached)
+     * so the switch takes effect after Instagram's own restart, like the flags.
      */
     public static boolean localPlusEnabled() {
         return SharedPref.getBooleanPref(Settings.LOCAL_PLUS);

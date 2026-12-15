@@ -23,7 +23,6 @@ final class LocalPlus {
             "107913::12", "107913::22", "107913::25", "107913::26", "107913::27",
             "107913::28", "107913::29", "107913::30", "107913::31", // ...support per surface
             "117726::0", // message peek: enabled
-            "117726::2", // message peek: nux enabled
             "117726::3", // message peek: nav logging suppression
             "136813::0", // aura read-only mode (message peek viewer): is_enabled
             "136688::19", // subs_entrypoint_experience_rollout::disable_ig_plus_orbit_android
@@ -40,6 +39,7 @@ final class LocalPlus {
     /** Gates that must read false for the features above to open directly without an upsell. */
     private static final String[] DISABLED = {
             "117726::1", // message peek: upsell enabled
+            "117726::2", // message peek: nux (the "try it with a tap" preview)
             "136813::2", // aura read-only mode: is_plus_benefit
             "136688::18", // subs_entrypoint_experience_rollout::direct_message_peek_use_orbit_android
             "136688::21", // subs_entrypoint_experience_rollout::custom_lists_inline_use_orbit_android

@@ -20,6 +20,7 @@ public class LocalPlusTest {
         assertEquals(Boolean.TRUE, booleans.get("107913::0")); // story peeks
         assertEquals(Boolean.TRUE, booleans.get("117726::0")); // message peek
         assertEquals(Boolean.FALSE, booleans.get("117726::1")); // message peek upsell off
+        assertEquals(Boolean.FALSE, booleans.get("117726::2")); // no tap-to-preview nux
         assertEquals(Boolean.TRUE, booleans.get("136813::0")); // read-only mode on
         assertEquals(Boolean.FALSE, booleans.get("136813::2")); // read-only plus benefit gate off
         assertEquals(Boolean.FALSE, booleans.get("136688::18")); // message peek orbit off

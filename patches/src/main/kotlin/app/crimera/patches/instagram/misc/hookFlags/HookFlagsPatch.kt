@@ -149,46 +149,37 @@ val hookFlagsPatch =
                     return-wide v0
                 """.trimIndent(),
             )
-            forcePlusGates()
+            forceEntrypointGate()
         }
     }
 
 /**
- * The Aura/Plus feature gates that are evaluated *around* the flags (entrypoint allowlist, nux
- * state, freemium quota). With Local Plus on they answer "available" so the stock flow runs;
- * with it off they are untouched. Matched leniently: a version that moved one of them must not
- * fail the whole patch.
+ * The Aura entrypoint allowlist check that sits between the flags and the peek itself. Forcing
+ * it makes the feature reachable; the nux/quota gates around it stay stock, because forcing
+ * those made Instagram offer the freemium "tap to preview" flow instead of the Plus hold.
+ * Lenient: a version that moved the class just skips this.
  */
-private fun forcePlusGates() {
-    val gates = listOf(
-        Triple("LX/06nV;", "A00", listOf("LX/07xr;", "Lcom/instagram/common/session/UserSession;")),
-        Triple("LX/0IKl;", "A02", listOf("LX/0IKk;", "Lcom/instagram/common/session/UserSession;")),
-        Triple("LX/0AIf;", "A00", listOf("Lcom/instagram/common/session/UserSession;")),
-        Triple("LX/0AIf;", "A01", listOf("Lcom/instagram/common/session/UserSession;", "Z")),
-        Triple("LX/0T3F;", "A09", listOf("LX/0T3b;")),
+private fun forceEntrypointGate() {
+    val match = Fingerprint(
+        definingClass = "LX/06nV;",
+        name = "A00",
+        parameters = listOf("LX/07xr;", "Lcom/instagram/common/session/UserSession;"),
+        returnType = "Z",
+    ).matchAll(0..1).firstOrNull() ?: return
+    val method = match.method
+    val implementation = method.implementation ?: return
+    val parameters0 = method.parameters.size + if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
+    val register = implementation.registerCount - 1
+    if (register < parameters0) return // no spare local register to test in
+    method.addInstructions(
+        0,
+        """
+        invoke-static {}, $HOOK_FLAGS_DESCRIPTOR->localPlusEnabled()Z
+        move-result v$register
+        if-eqz v$register, :original
+        const/4 v$register, 0x1
+        return v$register
+        """.trimIndent(),
+        ExternalLabel("original", method.getInstruction(0)),
     )
-    for ((definingClass, name, parameters) in gates) {
-        val match = Fingerprint(
-            definingClass = definingClass,
-            name = name,
-            parameters = parameters,
-            returnType = "Z",
-        ).matchAll(0..1).firstOrNull() ?: continue
-        val method = match.method
-        val implementation = method.implementation ?: continue
-        val parameters0 = method.parameters.size + if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
-        val register = implementation.registerCount - 1
-        if (register < parameters0) continue // no spare local register to test in
-        method.addInstructions(
-            0,
-            """
-            invoke-static {}, $HOOK_FLAGS_DESCRIPTOR->localPlusEnabled()Z
-            move-result v$register
-            if-eqz v$register, :original
-            const/4 v$register, 0x1
-            return v$register
-            """.trimIndent(),
-            ExternalLabel("original", method.getInstruction(0)),
-        )
-    }
 }
