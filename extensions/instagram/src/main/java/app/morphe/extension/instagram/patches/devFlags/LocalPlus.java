@@ -22,7 +22,6 @@ final class LocalPlus {
             "107913::0", // story peeks: is_enabled
             "107913::12", "107913::22", "107913::25", "107913::26", "107913::27",
             "107913::28", "107913::29", "107913::30", "107913::31", // ...support per surface
-            "107913::45", // story peeks: is_freemium_enabled
             "117726::0", // message peek: enabled
             "117726::2", // message peek: nux enabled
             "117726::3", // message peek: nav logging suppression
@@ -57,6 +56,7 @@ final class LocalPlus {
             "107913::13", "107913::20", "107913::23", "107913::32", "107913::33", "107913::34",
             "107913::35", "107913::36", "107913::37", "107913::38", "107913::43", "107913::52", // story peek upsells
             "107913::7", // story peek: free education
+            "107913::45", // story peek: freemium mode (its peeks fire on a plain tap, not a hold)
             "107913::46", // story peek: freemium nux
             "107913::49", // story peek: freemium nux one tap (previewed on a plain tap)
             "106589::6", // unlimited audience lists: upsell
@@ -71,8 +71,7 @@ final class LocalPlus {
     /** Pairs of config id and value: generous local quotas so the freemium limits never bite. */
     private static final String[] LONG_FLAGS = {
             "106589::2", "100", // max_number_of_lists
-            "107371::35", "100", "107371::36", "604800", // super like quota / window
-            "107913::47", "100", "107913::48", "604800" // story peek quota / window
+            "107371::35", "100", "107371::36", "604800" // super like quota / window
     };
 
     private LocalPlus() {
