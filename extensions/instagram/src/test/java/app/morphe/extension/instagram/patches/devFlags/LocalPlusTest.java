@@ -27,6 +27,8 @@ public class LocalPlusTest {
         assertEquals(Boolean.FALSE, booleans.get("127659::0")); // upsell migration off
         assertEquals(Boolean.FALSE, booleans.get("127659::8")); // message peek context menu upsell off
         assertEquals(Boolean.FALSE, booleans.get("158827::1")); // story peek server freemium off
+        assertEquals(Boolean.FALSE, booleans.get("107913::49")); // no one-tap nux peek on a plain tap
+        assertEquals(Boolean.FALSE, booleans.get("107913::46")); // no freemium nux
         assertNull(booleans.get("125004")); // never force universal id that enables 125004::0 upsell
         assertEquals(Boolean.FALSE, booleans.get("125004::0")); // story fonts upsell off
         assertEquals(Long.valueOf(100), longs.get("106589::2"));

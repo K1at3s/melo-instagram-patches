@@ -56,6 +56,9 @@ final class LocalPlus {
             "158827::1", // freemium server quota: story peek (stay on local quota)
             "107913::13", "107913::20", "107913::23", "107913::32", "107913::33", "107913::34",
             "107913::35", "107913::36", "107913::37", "107913::38", "107913::43", "107913::52", // story peek upsells
+            "107913::7", // story peek: free education
+            "107913::46", // story peek: freemium nux
+            "107913::49", // story peek: freemium nux one tap (previewed on a plain tap)
             "106589::6", // unlimited audience lists: upsell
             "107371::20", // super like: upsell
             "117741::3", "117741::5", // custom app icon: upsell & reset on revocation
