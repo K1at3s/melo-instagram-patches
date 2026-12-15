@@ -92,8 +92,8 @@ public final class NavbarStyle {
         roundness = intPref(Settings.GLASS_ROUNDNESS, 10, 100, 100) / 100f;
         tabInsetDp = 10;
         selectionShade = 1.0f;
-        selectionWidthDp = 6;
-        selectionInsetDp = 7;
+        selectionWidthDp = 12;
+        selectionInsetDp = 5;
         dropScale = 1.30f;
         shrunkScale = 0.83f;
 
@@ -128,11 +128,21 @@ public final class NavbarStyle {
     }
 
     /**
-     * The glass material's color at {@code alpha}: iOS Instagram's near black rgb(12, 14, 17)
-     * in dark mode or white in light mode, with the tint mixed in.
+     * The glass material's color at {@code alpha}: luminous smoked charcoal glass in dark mode
+     * (so the pill stays visibly glassy even over pitch-black Reels frames, matching iOS 26),
+     * deep charcoal when solid, or crisp white in light mode, with the Tint setting mixed in.
      */
     int material(boolean dark, int alpha) {
-        int r = dark ? 12 : 0xFA, g = dark ? 14 : 0xFA, b = dark ? 17 : 0xFC;
+        int r, g, b;
+        if (dark) {
+            r = solid ? 24 : 68;
+            g = solid ? 26 : 70;
+            b = solid ? 30 : 78;
+        } else {
+            r = 0xFA;
+            g = 0xFA;
+            b = 0xFC;
+        }
         if (tint != 0) {
             float k = dark ? 0.32f : 0.16f;
             r = Math.round(r + (Color.red(tint) - r) * k);

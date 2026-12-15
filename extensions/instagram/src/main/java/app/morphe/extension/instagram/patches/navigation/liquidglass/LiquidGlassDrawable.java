@@ -142,7 +142,7 @@ final class LiquidGlassDrawable extends Drawable {
 
             // Faint inner glow along the top for depth.
             "  float top = 1.0 - smoothstep(0.0, size.y * 0.55, coord.y - origin.y);\n" +
-            "  col.rgb += half3(top * mix(0.035, 0.018, dark)) * w;\n" +
+            "  col.rgb += half3(top * mix(0.04, 0.03, dark)) * w;\n" +
 
             "  col.a = clamp(col.a, 0.0, 1.0);\n" +
             "  col.rgb = clamp(col.rgb, 0.0, w * col.a);\n" +
@@ -277,8 +277,8 @@ final class LiquidGlassDrawable extends Drawable {
     }
 
     private boolean overMedia;
-    /** Over Reels the Opacity setting is scaled down by this much (iOS Reels glass is nearly clear). */
-    private static final float MEDIA_TINT_SCALE = 0.38f;
+    /** Over Reels the Opacity setting is scaled down so video shows through while keeping smoked glass visible over black. */
+    private static final float MEDIA_TINT_SCALE = 0.62f;
 
     void setHostColorHint(Integer color) {
         hostColorHint = color;
@@ -650,12 +650,11 @@ final class LiquidGlassDrawable extends Drawable {
         shader.setFloatUniform("dispersion", Math.max(-3f * density, Math.min(3f * density, strength * 0.12f)));
         // Vibrancy (125% by default); the southstar21 style's glass is a fifth more saturated.
         shader.setFloatUniform("saturation", style.vibrancy * (southstar21 ? 1.2f : 1f));
-        // Measured on iOS Instagram: in dark mode the rim shows ~58% of what's beyond the edge,
-        // fading to the body's ~14% within a few dp. Light mode keeps a white edge instead, with
-        // a glare across the rounded ends.
-        shader.setFloatUniform("edgeClear", dark ? style.edgeClarity : 0f);
+        // Clear the very rim slightly in both modes so curved-edge refraction reads like iOS 26
+        // while keeping the pill body readable behind icons.
+        shader.setFloatUniform("edgeClear", dark ? style.edgeClarity : style.edgeClarity * 0.45f);
         shader.setFloatUniform("edgeWidth", 3.5f * density);
-        shader.setFloatUniform("sideGlare", dark ? 0f : style.glare * 0.25f);
+        shader.setFloatUniform("sideGlare", dark ? 0.08f : style.glare * 0.32f);
         int material = materialColor(255);
         tintR = Color.red(material) / 255f;
         tintG = Color.green(material) / 255f;
@@ -718,9 +717,9 @@ final class LiquidGlassDrawable extends Drawable {
                         Color.argb(0, 0xFF, 0xFF, 0xFF), Color.argb(rimAlpha(0x1C), 0xFF, 0xFF, 0xFF),
                         Shader.TileMode.CLAMP);
                 rimShader = new LinearGradient(0, 0, 0, 1,
-                        new int[]{Color.argb(rimAlpha(0xA6), 0xFF, 0xFF, 0xFF),
-                                Color.argb(rimAlpha(0x0C), 0xFF, 0xFF, 0xFF),
-                                Color.argb(rimAlpha(0x33), 0xFF, 0xFF, 0xFF)},
+                        new int[]{Color.argb(rimAlpha(0xB8), 0xFF, 0xFF, 0xFF),
+                                Color.argb(rimAlpha(0x38), 0xFF, 0xFF, 0xFF),
+                                Color.argb(rimAlpha(0x68), 0xFF, 0xFF, 0xFF)},
                         new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
             }
             shaderMatrix.setScale(1f, glow);
@@ -728,7 +727,7 @@ final class LiquidGlassDrawable extends Drawable {
             edgeGlowShader.setLocalMatrix(shaderMatrix);
             edgeGlowPaint.setShader(edgeGlowShader);
             canvas.drawRoundRect(pill, radius, radius, edgeGlowPaint);
-            rimPaint.setStrokeWidth(Math.max(1f, 0.6f * density));
+            rimPaint.setStrokeWidth(Math.max(1f, 0.75f * density));
             rimPaint.setColor(Color.WHITE);
             shaderMatrix.setScale(1f, pill.height());
             shaderMatrix.postTranslate(0f, pill.top);
@@ -738,12 +737,12 @@ final class LiquidGlassDrawable extends Drawable {
             // Dimmer than at rest, so the glint sliding along it stands out.
             rimPaint.setStrokeWidth(Math.max(1f, 0.8f * density));
             rimPaint.setShader(null);
-            rimPaint.setColor(Color.argb(rimAlpha(0x99), 0xFF, 0xFF, 0xFF));
+            rimPaint.setColor(Color.argb(rimAlpha(0xAA), 0xFF, 0xFF, 0xFF));
         } else {
             rimPaint.setStrokeWidth(Math.max(1f, 0.8f * density));
             rimPaint.setShader(null);
-            // Soft light-mode edge; iOS Instagram's line is bright but not pure white.
-            rimPaint.setColor(Color.argb(rimAlpha(0xC8), 0xFF, 0xFF, 0xFF));
+            // Crisp light-mode edge matching iOS 26 Liquid Glass.
+            rimPaint.setColor(Color.argb(rimAlpha(0xDC), 0xFF, 0xFF, 0xFF));
         }
         float half = rimPaint.getStrokeWidth() / 2f;
         rimRect.set(pill.left + half, pill.top + half, pill.right - half, pill.bottom - half);

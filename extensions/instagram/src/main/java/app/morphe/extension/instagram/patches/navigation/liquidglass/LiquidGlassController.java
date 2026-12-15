@@ -174,19 +174,9 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                     LiquidGlassNavBar.findId(bar.getContext(), "direct_quick_snap_consumption_preview"));
         }
 
-        if (!preview) {
-            scrollHide = new ScrollHideNav(bar, bottomBlur);
-            scrollHide.attach(bar.getRootView());
-        }
-
         android.view.Window window = BackdropSampler.windowOf(bar.getContext());
         if (window != null && !preview) {
-            TouchRouter router = TouchRouter.install(window, lens);
-            if (router != null) {
-                router.setTouchCallbacks(
-                        () -> { if (scrollHide != null) scrollHide.onFingerDown(); },
-                        () -> { if (scrollHide != null) scrollHide.show(); });
-            }
+            TouchRouter.install(window, lens);
         }
 
         if (!preview) REAL.add(this);
@@ -580,7 +570,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         ViewGroup parent = (ViewGroup) bar.getParent();
         parent.getLocationInWindow(location);
         int pillTop = location[1] + bar.getTop() + Math.max(0, Math.round(glass.getPill().top));
-        int limit = pillTop - dp(8);
+        int limit = pillTop - dp(10);
         int windowBottom = bar.getRootView().getHeight();
         if (windowBottom <= 0 || limit <= windowBottom / 2) return;
 
