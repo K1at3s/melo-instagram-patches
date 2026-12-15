@@ -211,8 +211,15 @@ public class HookFlags {
         }
     }
 
-    public static boolean hideInboxSuggestions(String category) {
-        // The same response also carries pending follow requests.
+    /**
+     * Read by patches that force Aura/Plus evaluation gates. Deliberately a live read (not
+     * cached) so the switch takes effect after Instagram's own restart, like the flags.
+     */
+    public static boolean localPlusEnabled() {
+        return SharedPref.getBooleanPref(Settings.LOCAL_PLUS);
+    }
+
+    public static boolean hideInboxSuggestions(String category) {        // The same response also carries pending follow requests.
         return hideSuggestedAccounts && ("message_suggestions".equals(category)
                 || "people_who_follow_you".equals(category)
                 || "suggested_accounts_to_follow".equals(category));

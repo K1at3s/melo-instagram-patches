@@ -278,7 +278,7 @@ final class LiquidGlassDrawable extends Drawable {
 
     private boolean overMedia;
     /** Over Reels the Opacity setting is scaled down so video shows through while keeping smoked glass visible over black. */
-    private static final float MEDIA_TINT_SCALE = 0.62f;
+    private static final float MEDIA_TINT_SCALE = 0.45f;
 
     void setHostColorHint(Integer color) {
         hostColorHint = color;

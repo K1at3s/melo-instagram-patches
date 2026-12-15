@@ -692,8 +692,62 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         for (View old : reelOverlays) {
             if (!seen.containsKey(old)) restoreOverlay(old);
         }
+        // A reel that is a photo carousel has no video surface at all, so the walk above finds
+        // nothing and the caption stays under the pill. Fall back to picking bottom-anchored
+        // text/rail containers structurally.
+        if (videos.isEmpty()) scanPhotoReelOverlays(windowBottom, seen, found);
         reelOverlays.clear();
         reelOverlays.addAll(found);
+    }
+
+    /**
+     * Structural fallback for reels without a video surface (photo carousels): the caption block
+     * is a short, full-width container with text whose bottom edge sits on the page bottom, and
+     * the right rail is a narrow, tall one. Full-size children (the carousel itself) are skipped,
+     * and the outermost match wins so a whole block moves together.
+     */
+    private void scanPhotoReelOverlays(int windowBottom, java.util.IdentityHashMap<View, Boolean> seen,
+                                       java.util.ArrayList<View> found) {
+        int[] loc = new int[2];
+        java.util.ArrayDeque<View> queue = new java.util.ArrayDeque<>();
+        for (View root : new java.util.ArrayList<>(managedContent.keySet())) {
+            if (root instanceof ViewGroup && root.getVisibility() == View.VISIBLE) queue.add(root);
+        }
+        int visited = 0;
+        while (!queue.isEmpty() && visited++ < 1500) {
+            View v = queue.poll();
+            if (v.getVisibility() != View.VISIBLE || v.getWidth() <= 0 || v.getHeight() <= 0) continue;
+            View parent = v.getParent() instanceof View ? (View) v.getParent() : null;
+            if (parent == null) continue;
+            parent.getLocationInWindow(loc);
+            int bottom = loc[1] + v.getBottom();
+            boolean onBottom = bottom > windowBottom - dp(160) && bottom <= windowBottom + dp(40);
+            boolean fullSize = v.getWidth() >= parent.getWidth() * 9 / 10
+                    && v.getHeight() >= parent.getHeight() * 3 / 5;
+            if (onBottom && !fullSize && !containsVideoSurface(v, 0)
+                    && (containsText(v, 0) || v.getWidth() <= parent.getWidth() * 2 / 5)
+                    && seen.put(v, Boolean.TRUE) == null) {
+                found.add(v);
+                continue; // moved as one; its children come along
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    View child = g.getChildAt(i);
+                    if (child.getVisibility() == View.VISIBLE) queue.add(child);
+                }
+            }
+        }
+    }
+
+    private static boolean containsText(View v, int depth) {
+        if (v instanceof android.widget.TextView) return true;
+        if (depth >= 8 || !(v instanceof ViewGroup)) return false;
+        ViewGroup g = (ViewGroup) v;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            if (containsText(g.getChildAt(i), depth + 1)) return true;
+        }
+        return false;
     }
 
     private static boolean isVideoSurface(View v) {

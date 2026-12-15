@@ -135,9 +135,11 @@ public final class NavbarStyle {
     int material(boolean dark, int alpha) {
         int r, g, b;
         if (dark) {
-            r = solid ? 24 : 68;
-            g = solid ? 26 : 70;
-            b = solid ? 30 : 78;
+            // iOS 26's dark glass is near-black smoke, not the grey it used to be here: over a
+            // dark reel a light material read as a pale haze instead of glass.
+            r = solid ? 16 : 32;
+            g = solid ? 17 : 34;
+            b = solid ? 20 : 39;
         } else {
             r = 0xFA;
             g = 0xFA;
