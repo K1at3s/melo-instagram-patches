@@ -184,11 +184,6 @@ public final class SettingsSearchController {
 
     public View createSearchEntryView() {
         FrameLayout entry = new FrameLayout(context);
-        entry.setPaddingRelative(
-                InstagramPreferenceStyle.dp(context, 16), 0,
-                InstagramPreferenceStyle.dp(context, 16),
-                InstagramPreferenceStyle.dp(context, 10)
-        );
         entry.setContentDescription(str("piko_settings_search_hint"));
         entry.setFocusable(true);
         entry.setOnClickListener(view -> enterSearchMode());
@@ -221,7 +216,7 @@ public final class SettingsSearchController {
         bar.setLayoutDirection(View.LAYOUT_DIRECTION_LOCALE);
         GradientDrawable background = new GradientDrawable();
         background.setColor(InstagramPreferenceStyle.searchBackgroundColor());
-        background.setCornerRadius(InstagramPreferenceStyle.dp(context, 12));
+        background.setCornerRadius(InstagramPreferenceStyle.dp(context, 24));
         bar.setBackground(background);
         ImageView icon = new ImageView(context);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -338,9 +333,9 @@ public final class SettingsSearchController {
                 InstagramPreferenceStyle.dp(context, 48)
         );
         params.gravity = Gravity.START | Gravity.TOP;
-        params.setMarginStart(InstagramPreferenceStyle.dp(context, 51));
+        params.setMarginStart(InstagramPreferenceStyle.dp(context, 66));
         params.setMarginEnd(InstagramPreferenceStyle.dp(context, 15));
-        params.topMargin = InstagramPreferenceStyle.dp(context, 11);
+        params.topMargin = InstagramPreferenceStyle.dp(context, 6);
         return params;
     }
 

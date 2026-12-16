@@ -384,8 +384,13 @@
     <string name="piko_action_bar_button_profile_info_icon">Profil bilgisi simgesi</string>
     <string name="piko_action_bar_button_create_icon">Oluştur simgesi</string>
     <string name="piko_action_bar_button_notifications_icon">Bildirimler simgesi</string>
-    <string name="piko_settings_search_hint">Ara</string>
+    <string name="piko_settings_search_hint">Ayarlarda ara</string>
     <string name="piko_settings_search_clear">Aramayı temizle</string>
+    <string name="piko_section_instagram">Instagram</string>
+    <string name="piko_section_privacy">Gizlilik ve kontrol</string>
+    <string name="piko_section_appearance">Görünüm</string>
+    <string name="piko_section_extras">Ekstralar</string>
+    <string name="piko_section_app">Uygulama</string>
     <string name="piko_settings_search_no_results">Sonuç bulunamadı</string>
     <!-- Font Section -->
     <string name="piko_category_font">Yazı tipi</string>

@@ -142,6 +142,7 @@ public final class SettingsActivity {
         private LinearLayout customContainer;
         private TextView titleTextView;
         private ImageView backButton;
+        private View searchEntryOverlay;
         private View noResultsOverlay;
         private SettingsFragment rootFragment;
         private SettingsSearchController searchController;
@@ -289,7 +290,7 @@ public final class SettingsActivity {
             toolbar.setBackgroundColor(InstagramPreferenceStyle.backgroundColor());
 
             int toolbarPadding = InstagramPreferenceStyle.dp(activity, 15);
-            toolbar.setPadding(toolbarPadding, InstagramPreferenceStyle.dp(activity, 10), toolbarPadding, InstagramPreferenceStyle.dp(activity, 8));
+            toolbar.setPadding(toolbarPadding, InstagramPreferenceStyle.dp(activity, 6), toolbarPadding, InstagramPreferenceStyle.dp(activity, 6));
 
             int iconSize = InstagramPreferenceStyle.dp(activity, 44);
 
@@ -297,19 +298,20 @@ public final class SettingsActivity {
             LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(iconSize, iconSize);
             backParams.gravity = android.view.Gravity.CENTER_VERTICAL;
             backSpacer.setLayoutParams(backParams);
+            toolbar.addView(backSpacer);
 
             titleTextView = new TextView(activity);
             titleTextView.setText(displayTitle); // Dynamically bound from intent data
-            int titleTextSize = isRootSettings ? 25 : 20;
-            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_SP, titleTextSize);
-            titleTextView.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+            titleTextView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             titleTextView.setIncludeFontPadding(false);
             titleTextView.setMaxLines(1);
             titleTextView.setTextDirection(View.TEXT_DIRECTION_LOCALE);
-            titleTextView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            titleTextView.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            titleTextView.setGravity(android.view.Gravity.CENTER);
             if (!isRootSettings) {
                 titleTextView.setAutoSizeTextTypeUniformWithConfiguration(
-                        18,
+                        16,
                         20,
                         1,
                         TypedValue.COMPLEX_UNIT_SP
@@ -321,41 +323,21 @@ public final class SettingsActivity {
                     1.0f
             );
             titleParams.gravity = android.view.Gravity.CENTER_VERTICAL;
-            titleParams.setMarginStart(InstagramPreferenceStyle.dp(activity, 7));
             titleTextView.setLayoutParams(titleParams);
             titleTextView.setTextColor(InstagramPreferenceStyle.primaryTextColor());
-
-            toolbar.addView(backSpacer);
-            if (isRootSettings) {
-                int logoId = ResourceUtils.getIdentifier(ResourceType.DRAWABLE, "melo_logo");
-                if (logoId != 0) {
-                    ImageView logoView = new ImageView(activity);
-                    logoView.setImageResource(logoId);
-                    logoView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    int logoSize = InstagramPreferenceStyle.dp(activity, 28);
-                    LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(logoSize, logoSize);
-                    logoParams.gravity = android.view.Gravity.CENTER_VERTICAL;
-                    logoParams.setMarginStart(InstagramPreferenceStyle.dp(activity, 4));
-                    logoParams.setMarginEnd(InstagramPreferenceStyle.dp(activity, 2));
-                    logoView.setLayoutParams(logoParams);
-                    final float radius = InstagramPreferenceStyle.dp(activity, 7);
-                    logoView.setOutlineProvider(new android.view.ViewOutlineProvider() {
-                        @Override
-                        public void getOutline(View view, android.graphics.Outline outline) {
-                            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
-                        }
-                    });
-                    logoView.setClipToOutline(true);
-                    toolbar.addView(logoView);
-                }
-            }
             toolbar.addView(titleTextView);
+
+            View endSpacer = new View(activity);
+            LinearLayout.LayoutParams endParams = new LinearLayout.LayoutParams(iconSize, iconSize);
+            endParams.gravity = android.view.Gravity.CENTER_VERTICAL;
+            endSpacer.setLayoutParams(endParams);
+            toolbar.addView(endSpacer);
 
             customContainer = new LinearLayout(activity);
             customContainer.setOrientation(LinearLayout.VERTICAL);
             customContainer.setBackgroundColor(Color.TRANSPARENT);
 
-            page.addView(toolbar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, InstagramPreferenceStyle.dp(activity, 70)));
+            page.addView(toolbar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, InstagramPreferenceStyle.dp(activity, 56)));
             page.addView(customContainer, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
             // ---------- Content ----------
@@ -390,14 +372,10 @@ public final class SettingsActivity {
             ));
 
             backButton = new ImageView(activity);
-            UI.setThemedIcon(backButton, UI.DRAWABLE_ARROW_BACK);
-            backButton.setScaleType(ImageView.ScaleType.CENTER);
-            backButton.setPaddingRelative(
-                    0,
-                    0,
-                    InstagramPreferenceStyle.dp(activity, 16),
-                    0
-            );
+            UI.setThemedIcon(backButton, isRootSettings ? UI.DRAWABLE_CLEAR : UI.DRAWABLE_ARROW_BACK);
+            InstagramPreferenceStyle.styleToolbarButton(activity, backButton);
+            backButton.setImageTintList(android.content.res.ColorStateList.valueOf(
+                    InstagramPreferenceStyle.primaryTextColor()));
             backButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
@@ -416,7 +394,7 @@ public final class SettingsActivity {
             );
             overlayBackParams.gravity = android.view.Gravity.START | android.view.Gravity.TOP;
             overlayBackParams.setMarginStart(InstagramPreferenceStyle.dp(activity, 15));
-            overlayBackParams.topMargin = InstagramPreferenceStyle.dp(activity, 13);
+            overlayBackParams.topMargin = InstagramPreferenceStyle.dp(activity, 6);
             chromeOverlay.addView(backButton, overlayBackParams);
 
             root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -424,6 +402,7 @@ public final class SettingsActivity {
                 int bottomInset = insets.getSystemWindowInsetBottom();
 
                 v.setPadding(0, topInset, 0, 0);
+                chromeOverlay.setPadding(0, 0, 0, bottomInset);
 
                 contentFrame.setPadding(
                         contentFrame.getPaddingLeft(),
@@ -468,7 +447,17 @@ public final class SettingsActivity {
                     }
             );
             searchController.attach(chromeOverlay);
-            fragment.searchEntryView = searchController.createSearchEntryView();
+            searchEntryOverlay = searchController.createSearchEntryView();
+            searchEntryOverlay.setVisibility(View.GONE);
+            FrameLayout.LayoutParams entryParams = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT
+            );
+            entryParams.gravity = android.view.Gravity.BOTTOM;
+            entryParams.setMarginStart(InstagramPreferenceStyle.dp(activity, 16));
+            entryParams.setMarginEnd(InstagramPreferenceStyle.dp(activity, 16));
+            entryParams.bottomMargin = InstagramPreferenceStyle.dp(activity, 16);
+            chromeOverlay.addView(searchEntryOverlay, entryParams);
             chromeOverlay.bringChildToFront(backButton);
             searchController.restore(restoredSearchQuery, restoredSearchMode);
         }
@@ -554,6 +543,9 @@ public final class SettingsActivity {
                 unregisterSearchBackCallback();
             }
             titleTextView.setVisibility(inToolbar ? View.GONE : View.VISIBLE);
+            if (searchEntryOverlay != null) {
+                searchEntryOverlay.setVisibility(inToolbar ? View.GONE : View.VISIBLE);
+            }
             if (chromeOverlay != null && backButton != null) {
                 chromeOverlay.bringChildToFront(backButton);
             }
@@ -733,8 +725,6 @@ public final class SettingsActivity {
         private String fragmentName = Constants.PIKO_FRAGMENT_SETTINGS;
         private String targetPreferenceKey;
         private ListView listView;
-        private View searchEntryView;
-        private boolean searchEntryAdded;
         private final Map<String, Flag> searchableFlags = new HashMap<>();
         private final SharedPreferences.OnSharedPreferenceChangeListener dependencyListener =
                 (preferences, key) -> {
@@ -845,8 +835,6 @@ public final class SettingsActivity {
         public void onDestroyView() {
             if (listView != null) listView.removeCallbacks(this.refreshFlags);
             listView = null;
-            searchEntryView = null;
-            searchEntryAdded = false;
             super.onDestroyView();
         }
 
@@ -888,7 +876,12 @@ public final class SettingsActivity {
                 }
             }
             if (listView != null) {
-                listView.setPadding(0, InstagramPreferenceStyle.dp(context, 10), 0, InstagramPreferenceStyle.dp(context, 10));
+                boolean hasSearchPill = isRootFragment()
+                        || RecommendedFlagsScreen.isFlagsScreen(fragmentName);
+                listView.setPadding(0,
+                        InstagramPreferenceStyle.dp(context, 12),
+                        0,
+                        InstagramPreferenceStyle.dp(context, hasSearchPill ? 88 : 12));
                 listView.setClipToPadding(false);
                 listView.setDivider(null);
                 listView.setDividerHeight(0);
@@ -962,18 +955,10 @@ public final class SettingsActivity {
                     listView.setTranscriptMode(state.searchMode
                             ? ListView.TRANSCRIPT_MODE_DISABLED : ListView.TRANSCRIPT_MODE_NORMAL);
                 }
-                if (searchEntryView != null) {
-                    if (state.searchMode && searchEntryAdded) {
-                        listView.removeHeaderView(searchEntryView);
-                        searchEntryAdded = false;
-                    } else if (!state.searchMode && !searchEntryAdded) {
-                        listView.addHeaderView(searchEntryView, null, false);
-                        searchEntryAdded = true;
-                    }
-                    listView.setPadding(0,
-                            InstagramPreferenceStyle.dp(context, state.searchMode ? 10 : 0),
-                            0, InstagramPreferenceStyle.dp(context, 10));
-                }
+                listView.setPadding(0,
+                        InstagramPreferenceStyle.dp(context, 12),
+                        0,
+                        InstagramPreferenceStyle.dp(context, state.searchMode ? 12 : 88));
                 screen.bind(listView);
             }
         }
