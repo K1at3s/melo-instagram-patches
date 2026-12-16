@@ -298,13 +298,13 @@ final class LiquidGlassDrawable extends Drawable {
      */
     private float tintTarget() {
         // Real iOS 26 Liquid Glass preserves backdrop contrast: ~28% crisp white in light mode
-        // and ~36% deep smoke in dark mode over feed so photos/videos visibly refract through it.
-        // On Reels (stopped above the pill over #000000), use luminous smoked charcoal (~84%).
-        if (overMedia && dark) return 0.84f;
+        // and ~36% deep smoke in dark mode over feed & Reels so photos/videos visibly refract
+        // through the pill. Over Reels, skip adaptive luminance shifts so moving video doesn't
+        // pulse the tint.
         float base = dark
                 ? Math.min(0.84f, 0.16f + 0.70f * style.opacity)
                 : style.opacity;
-        if (backdropLuminance < 0f) return base;
+        if (backdropLuminance < 0f || overMedia) return base;
         float extra = dark ? 0.08f * smoothstep(0.45f, 0.85f, backdropLuminance)
                 : 0.10f * (1f - smoothstep(0.22f, 0.62f, backdropLuminance));
         return Math.min(0.84f, base + extra);
@@ -312,9 +312,6 @@ final class LiquidGlassDrawable extends Drawable {
 
     /** The material's color, with the Tint setting mixed in. */
     int materialColor(int alpha) {
-        if (overMedia && dark && !style.solid) {
-            return Color.argb(alpha, 0x20, 0x22, 0x27);
-        }
         return style.material(dark, alpha);
     }
 

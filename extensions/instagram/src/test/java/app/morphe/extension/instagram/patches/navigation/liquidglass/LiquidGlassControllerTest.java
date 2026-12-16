@@ -259,7 +259,7 @@ public class LiquidGlassControllerTest {
     }
 
     @Test
-    public void reelsTabStopsCleanlyAbovePillAndUsesSmokedGlass() throws Exception {
+    public void reelsTabKeepsVideoFullBleedAndLiftsOverlaySiblingsAbovePill() throws Exception {
         SharedPref.setBooleanPref(Settings.GLASS_REELS_CLEAR_GLASS.key, true);
         ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
         Activity activity = controller.get();
@@ -271,6 +271,20 @@ public class LiquidGlassControllerTest {
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
         contentLp.bottomMargin = 96;
         root.addView(content, contentLp);
+
+        // Simulate a Reels page: full-screen video TextureView + full-screen cover ImageView + overlay ViewGroup.
+        FrameLayout reelPage = new FrameLayout(activity);
+        android.view.TextureView video = new android.view.TextureView(activity);
+        android.widget.ImageView cover = new android.widget.ImageView(activity);
+        FrameLayout overlay = new FrameLayout(activity);
+        reelPage.addView(video, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        reelPage.addView(cover, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        reelPage.addView(overlay, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        content.addView(reelPage, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         LinearLayout bar = new LinearLayout(activity);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -312,19 +326,35 @@ public class LiquidGlassControllerTest {
         // Home tab extends full-bleed behind the glass pill.
         assertEquals(0, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
 
-        // Reels stops cleanly above the pill so native author, caption, seekbar, and right rail
-        // never overlap or vanish, while the pill renders luminous smoked glass (#202227).
+        // Switch to Reels tab with clearer glass on: content stays full-bleed behind the pill
+        // (no black bar), video and cover stay unshifted, overlay lifts cleanly above the pill,
+        // and the pill uses translucent dark glass (#0E1013 at ~36%, not opaque charcoal).
+        homeTab.setSelected(false);
+        reelsTab.setSelected(true);
+        glassController.onPreDraw();
+
+        assertEquals(0, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
+        assertEquals(0f, video.getTranslationY(), 0.001f);
+        assertEquals(0f, cover.getTranslationY(), 0.001f);
+        assertTrue("Expected Reels overlay to lift above the glass pill, got " + overlay.getTranslationY(),
+                overlay.getTranslationY() <= -bar.getHeight());
+        assertEquals(0xFF0E1013, drawable.materialColor(255));
+        assertTrue("Expected translucent Reels glass tint (< 0.50), got " + drawable.currentTint(),
+                drawable.currentTint() < 0.50f);
+
+        // Switching back to Home restores the overlay translation cleanly.
+        reelsTab.setSelected(false);
+        homeTab.setSelected(true);
+        glassController.onPreDraw();
+        assertEquals(0f, overlay.getTranslationY(), 0.001f);
+
+        // When clearer glass on Reels is turned off, Reels stops above the pill instead.
+        SharedPref.setBooleanPref(Settings.GLASS_REELS_CLEAR_GLASS.key, false);
         homeTab.setSelected(false);
         reelsTab.setSelected(true);
         glassController.onPreDraw();
         assertEquals(bar.getLayoutParams().height, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
-        assertEquals(0xFF202227, drawable.materialColor(255));
-
-        // Switching back to Home restores full-bleed content behind the glass pill.
-        reelsTab.setSelected(false);
-        homeTab.setSelected(true);
-        glassController.onPreDraw();
-        assertEquals(0, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
+        SharedPref.setBooleanPref(Settings.GLASS_REELS_CLEAR_GLASS.key, Settings.GLASS_REELS_CLEAR_GLASS.defaultValue);
 
         bar.removeCallbacks(null);
         controller.destroy();
