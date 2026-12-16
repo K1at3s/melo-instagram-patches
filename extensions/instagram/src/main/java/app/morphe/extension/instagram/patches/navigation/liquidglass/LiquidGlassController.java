@@ -612,9 +612,24 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             }
             float target = base - lift;
             overlayAppliedTranslations.put(v, target);
+            if (target < -0.5f) unclipToPager(v);
             if (Math.abs(cur - target) >= 0.5f) {
                 v.setTranslationY(target);
             }
+        }
+    }
+
+    /**
+     * Reels captions often sit inside a tight bottom-anchored wrapper with {@code clipChildren=true}.
+     * Shifting the child upward via {@code translationY} would clip it invisible unless its
+     * ancestors up to the Reels pager boundary allow drawing outside their bounds.
+     */
+    private static void unclipToPager(View v) {
+        for (android.view.ViewParent p = v.getParent(); p instanceof ViewGroup; p = p.getParent()) {
+            ViewGroup g = (ViewGroup) p;
+            if (isPagerContainer(g)) break;
+            if (g.getClipChildren()) g.setClipChildren(false);
+            if (g.getClipToPadding()) g.setClipToPadding(false);
         }
     }
 
@@ -680,22 +695,20 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             // Ignore off-screen prefetched video pages in ViewPager2.
             if (loc[1] + video.getHeight() <= 0 || loc[1] >= windowBottom) continue;
             View branch = video;
-            for (int depth = 0; depth < 12; depth++) {
+            for (int depth = 0; depth < 14; depth++) {
                 android.view.ViewParent vp = branch.getParent();
                 if (!(vp instanceof ViewGroup)) break;
                 ViewGroup container = (ViewGroup) vp;
                 if (isPagerContainer(container)) break;
-                if (!isVideoWrapper(container)) {
-                    int branchIdx = container.indexOfChild(branch);
-                    for (int i = 0; i < container.getChildCount(); i++) {
-                        if (i == branchIdx) continue;
-                        View sibling = container.getChildAt(i);
-                        if (sibling.getVisibility() != View.VISIBLE) continue;
-                        if (isFullSizeNonGroupOverlay(sibling, container)) continue;
-                        if (containsVideoSurface(sibling, 0)) continue;
-                        if (hasRelatedOverlay(found, sibling)) continue;
-                        if (seen.put(sibling, Boolean.TRUE) == null) found.add(sibling);
-                    }
+                int branchIdx = container.indexOfChild(branch);
+                for (int i = 0; i < container.getChildCount(); i++) {
+                    if (i == branchIdx) continue;
+                    View sibling = container.getChildAt(i);
+                    if (sibling.getVisibility() != View.VISIBLE) continue;
+                    if (isFullSizeNonGroupOverlay(sibling, container)) continue;
+                    if (containsVideoSurface(sibling, 0)) continue;
+                    if (hasRelatedOverlay(found, sibling)) continue;
+                    if (seen.put(sibling, Boolean.TRUE) == null) found.add(sibling);
                 }
                 if (roots.containsKey(container)) break;
                 branch = container;
@@ -739,11 +752,16 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 if (left + v.getWidth() <= 0 || left >= rootWidth) continue;
             }
             int bottom = loc[1] + v.getBottom();
+            int refW = rootWidth > 0 ? rootWidth : parent.getWidth();
+            int refH = windowBottom > 0 ? windowBottom : parent.getHeight();
             boolean onBottom = bottom > windowBottom - dp(160) && bottom <= windowBottom + dp(40);
-            boolean fullSize = v.getWidth() >= parent.getWidth() * 9 / 10
-                    && v.getHeight() >= parent.getHeight() * 3 / 5;
+            boolean fullSize = v.getWidth() >= refW * 9 / 10
+                    && v.getHeight() >= refH * 3 / 5;
+            boolean narrowRightRail = refW > 0 && v.getWidth() <= refW * 2 / 5
+                    && (loc[0] + v.getLeft()) >= refW / 2;
             if (onBottom && !fullSize && !containsVideoSurface(v, 0)
-                    && (containsText(v, 0) || v.getWidth() <= parent.getWidth() * 2 / 5)
+                    && (containsText(v, 0) || narrowRightRail)
+                    && !hasRelatedOverlay(found, v)
                     && seen.put(v, Boolean.TRUE) == null) {
                 found.add(v);
                 continue; // moved as one; its children come along
@@ -787,11 +805,6 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
 
     private static boolean isVideoSurface(View v) {
         return v instanceof android.view.TextureView || v instanceof android.view.SurfaceView;
-    }
-
-    private static boolean isVideoWrapper(ViewGroup g) {
-        String name = g.getClass().getName();
-        return name.contains("VideoLayout") || name.contains("VideoView");
     }
 
     private static boolean isPagerContainer(ViewGroup g) {

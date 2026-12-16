@@ -493,6 +493,83 @@ public class LiquidGlassControllerTest {
         glassController.onPreDraw();
         assertEquals("Lifted overlay must stay bounded and never stack negative translationY",
                 firstLift, captionBlock.getTranslationY(), 1f);
+        assertFalse("Lifted overlay parent must be unclipped so author/caption never vanishes",
+                photoPage.getClipChildren());
+
+        bar.removeCallbacks(null);
+        controller.destroy();
+    }
+
+    @Test
+    public void iconOnlyRightRailInTightWrapperIsLiftedAbovePill() throws Exception {
+        SharedPref.setBooleanPref(Settings.GLASS_REELS_CLEAR_GLASS.key, true);
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
+        Activity activity = controller.get();
+        activity.getResources().getDisplayMetrics().density = 2f;
+
+        FrameLayout root = new FrameLayout(activity);
+        FrameLayout content = new FrameLayout(activity);
+        FrameLayout.LayoutParams contentLp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+        contentLp.bottomMargin = 96;
+        root.addView(content, contentLp);
+
+        FrameLayout reelPage = new FrameLayout(activity);
+        android.widget.ImageView media = new android.widget.ImageView(activity);
+        reelPage.addView(media, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        // Narrow icon-only right rail (no TextView, e.g. with HideMetrics on) inside a same-width wrapper.
+        FrameLayout railWrapper = new FrameLayout(activity);
+        railWrapper.setClipChildren(true);
+        LinearLayout rightRail = new LinearLayout(activity);
+        rightRail.setOrientation(LinearLayout.VERTICAL);
+        rightRail.addView(new android.widget.ImageView(activity), new LinearLayout.LayoutParams(64, 64));
+        railWrapper.addView(rightRail, new FrameLayout.LayoutParams(64, 300, Gravity.BOTTOM));
+        reelPage.addView(railWrapper, new FrameLayout.LayoutParams(64, 300, Gravity.BOTTOM | Gravity.END));
+        content.addView(reelPage, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        LinearLayout bar = new LinearLayout(activity);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        View homeTab = new View(activity);
+        homeTab.setId(4001);
+        homeTab.setSelected(true);
+        View reelsTab = new View(activity);
+        reelsTab.setId(4002);
+        bar.addView(homeTab, new LinearLayout.LayoutParams(120, 96));
+        bar.addView(reelsTab, new LinearLayout.LayoutParams(120, 96));
+        root.addView(bar, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, 96, Gravity.BOTTOM));
+
+        activity.setContentView(root);
+        controller.visible();
+
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+
+        LiquidGlassController glassController = new LiquidGlassController(bar, null, true);
+        java.lang.reflect.Field reelsField = LiquidGlassController.class.getDeclaredField("reelsTabId");
+        reelsField.setAccessible(true);
+        reelsField.setInt(glassController, 4002);
+        glassController.install();
+        glassController.onPreDraw();
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+        glassController.onPreDraw();
+
+        homeTab.setSelected(false);
+        reelsTab.setSelected(true);
+        glassController.onPreDraw();
+
+        assertTrue("Expected icon-only right rail wrapper to lift above pill, got " + railWrapper.getTranslationY(),
+                railWrapper.getTranslationY() <= -bar.getHeight());
+        assertFalse("Right rail parent must be unclipped when lifted", reelPage.getClipChildren());
 
         bar.removeCallbacks(null);
         controller.destroy();
