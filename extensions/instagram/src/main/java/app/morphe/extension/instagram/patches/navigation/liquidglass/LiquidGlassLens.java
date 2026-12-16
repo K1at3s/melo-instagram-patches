@@ -1014,16 +1014,17 @@ final class LiquidGlassLens extends View {
 
         boolean dark = glass.isDark();
 
-        // Grey resting capsule (16% black, 21% white on dark), fading into clear glass while moving.
-        // Stock iOS keeps the plain grey capsule while it's pressed and dragged. Only with
-        // "Glass while dragging" on does it fade into clear glass with a rim and fringes.
+        // Grey resting capsule (~24% white on dark per the iOS reference, 11% black on light),
+        // fading into clear glass while moving. Stock iOS keeps the plain grey capsule while
+        // it's pressed and dragged. Only with "Glass while dragging" on does it fade into clear
+        // glass with a rim and fringes.
         boolean glassy = style().glassWhileDragging;
         float restAlpha = glassy ? 1f - Math.min(1f, p * 1.6f) : 1f;
         if (restAlpha > 0f) {
             if (style().glassyPill) {
                 drawGlassyCapsule(canvas, r, dark, restAlpha);
             } else {
-                // iOS Instagram: white 21% on dark, black 16% on light.
+                // iOS reference: ~24% white on dark (rgb(72,73,76) over #0C1014), black on light.
                 int a = shadeAlpha(dark, restAlpha);
                 fill.setColor(dark ? Color.argb(a, 0xFF, 0xFF, 0xFF) : Color.argb(a, 0, 0, 0));
                 canvas.drawRoundRect(lens, r, r, fill);
@@ -1177,7 +1178,8 @@ final class LiquidGlassLens extends View {
      * and {@code fade}.
      */
     private int shadeAlpha(boolean dark, float fade) {
-        float a = (dark ? 0x24 : 0x1C) * style().selectionShade * fade;
+        // iOS reference capsule rgb(72,73,76) over #0C1014 = ~24% white (0x3E).
+        float a = (dark ? 0x3E : 0x1C) * style().selectionShade * fade;
         return Math.max(0, Math.min(255, Math.round(a)));
     }
 

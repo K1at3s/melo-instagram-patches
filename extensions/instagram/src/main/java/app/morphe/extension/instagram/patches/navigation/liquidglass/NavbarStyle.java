@@ -92,7 +92,8 @@ public final class NavbarStyle {
         roundness = intPref(Settings.GLASS_ROUNDNESS, 10, 100, 100) / 100f;
         tabInsetDp = 10;
         selectionShade = 1.0f;
-        selectionWidthDp = 12;
+        // iOS resting indicator = (tabWidth + 20) - 2*5 insets = tabWidth + 10.
+        selectionWidthDp = 10;
         selectionInsetDp = 5;
         dropScale = 1.30f;
         shrunkScale = 0.83f;
@@ -135,16 +136,16 @@ public final class NavbarStyle {
     int material(boolean dark, int alpha) {
         int r, g, b;
         if (dark) {
-            // Sampled off the iOS 26 tab bar in dark mode: the material is near-black smoke
-            // (~#0f1014). Anything greyer turns into a pale haze once the video behind it shows
-            // through the blur.
-            r = solid ? 10 : 14;
-            g = solid ? 11 : 15;
-            b = solid ? 13 : 18;
+            // iOS IGColorGray1600: the exact dark glass material color. Anything greyer turns
+            // into a pale haze once the video behind it shows through the blur.
+            r = 0x0C;
+            g = 0x10;
+            b = 0x14;
         } else {
-            r = 0xFA;
-            g = 0xFA;
-            b = 0xFC;
+            // iOS light glass tint: pure white.
+            r = 0xFF;
+            g = 0xFF;
+            b = 0xFF;
         }
         if (tint != 0) {
             float k = dark ? 0.32f : 0.16f;
