@@ -128,15 +128,15 @@ public class Settings {
     public static final BooleanSetting GLASS_SHARE_BUTTONS = new BooleanSetting("glass_look_share_buttons", false, NOT_REQUIRED);
     public static final BooleanSetting GLASS_COMMENTS = new BooleanSetting("liquid_glass_comments", false, NOT_REQUIRED);
     public static final BooleanSetting GLASS_COMMENTS_FIELD = new BooleanSetting("glass_look_comments_field", false, NOT_REQUIRED);
-    // "_v2".."_v5" keys: earlier builds stored older defaults on devices; the new iOS 26
+    // "_v2".."_v6" keys: earlier builds stored older defaults on devices; the new iOS 26
     // defaults only take effect under fresh keys.
     public static final StringSetting GLASS_BLUR_RADIUS = new StringSetting("liquid_glass_blur_radius_v4", "2", NOT_REQUIRED);
-    public static final StringSetting GLASS_REFRACTION = new StringSetting("liquid_glass_refraction_v2", "80", NOT_REQUIRED);
-    public static final StringSetting GLASS_OPACITY = new StringSetting("liquid_glass_opacity_v3", "62", NOT_REQUIRED);
+    public static final StringSetting GLASS_REFRACTION = new StringSetting("liquid_glass_refraction_v3", "85", NOT_REQUIRED);
+    public static final StringSetting GLASS_OPACITY = new StringSetting("liquid_glass_opacity_v4", "38", NOT_REQUIRED);
     public static final StringSetting GLASS_TINT = new StringSetting("liquid_glass_tint", "0", NOT_REQUIRED);
     public static final BooleanSetting GLASS_TILT_LIGHT = new BooleanSetting("liquid_glass_tilt_light", false, NOT_REQUIRED);
-    public static final StringSetting GLASS_PILL_HEIGHT = new StringSetting("liquid_glass_height_v4", "56", NOT_REQUIRED);
-    public static final StringSetting GLASS_SIDE_MARGIN = new StringSetting("liquid_glass_side_margin_v5", "20", NOT_REQUIRED);
+    public static final StringSetting GLASS_PILL_HEIGHT = new StringSetting("liquid_glass_height_v5", "52", NOT_REQUIRED);
+    public static final StringSetting GLASS_SIDE_MARGIN = new StringSetting("liquid_glass_side_margin_v6", "24", NOT_REQUIRED);
     public static final StringSetting GLASS_ROUNDNESS = new StringSetting("liquid_glass_roundness", "100", NOT_REQUIRED);
     public static final BooleanSetting ROUNDED_POST_CORNERS = new BooleanSetting("rounded_post_corners", false, NOT_REQUIRED);
     public static final BooleanSetting CAROUSEL_PEEK = new BooleanSetting("carousel_peek", false, NOT_REQUIRED);

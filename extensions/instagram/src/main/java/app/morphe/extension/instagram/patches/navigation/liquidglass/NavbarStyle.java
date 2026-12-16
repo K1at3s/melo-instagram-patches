@@ -77,24 +77,24 @@ public final class NavbarStyle {
     private NavbarStyle(int version) {
         this.version = version;
         blurDp = intPref(Settings.GLASS_BLUR_RADIUS, 0, 40, 2);
-        refraction = intPref(Settings.GLASS_REFRACTION, 0, 100, 80) / 100f;
-        opacity = intPref(Settings.GLASS_OPACITY, 0, 100, 62) / 100f;
-        vibrancy = 1.15f;
-        edgeClarity = 0.25f;
+        refraction = intPref(Settings.GLASS_REFRACTION, 0, 100, 85) / 100f;
+        opacity = intPref(Settings.GLASS_OPACITY, 0, 100, 38) / 100f;
+        vibrancy = 1.35f;
+        edgeClarity = 0.55f;
         rim = 1.0f;
-        glare = 0.18f;
-        shadow = 0.40f;
+        glare = 0.20f;
+        shadow = 0.42f;
         int tintIndex = intPref(Settings.GLASS_TINT, 0, TINT_COLORS.length - 1, 0);
         tint = TINT_COLORS[tintIndex];
-        heightDp = intPref(Settings.GLASS_PILL_HEIGHT, 48, 84, 56);
-        sideMarginDp = intPref(Settings.GLASS_SIDE_MARGIN, 0, 60, 20);
-        bottomGapDp = 24;
+        heightDp = intPref(Settings.GLASS_PILL_HEIGHT, 48, 84, 52);
+        sideMarginDp = intPref(Settings.GLASS_SIDE_MARGIN, 0, 60, 24);
+        bottomGapDp = 28;
         roundness = intPref(Settings.GLASS_ROUNDNESS, 10, 100, 100) / 100f;
-        tabInsetDp = 8;
+        tabInsetDp = 6;
         selectionShade = 1.0f;
-        // iOS resting indicator = (tabWidth + 20) - 2*5 insets = tabWidth + 10.
-        selectionWidthDp = 10;
-        selectionInsetDp = 4;
+        // Wide sleek iOS 26 active capsule kissing the pill's inner top/bottom curve.
+        selectionWidthDp = 18;
+        selectionInsetDp = 3;
         dropScale = 1.30f;
         shrunkScale = 0.83f;
 
@@ -136,11 +136,11 @@ public final class NavbarStyle {
     int material(boolean dark, int alpha) {
         int r, g, b;
         if (dark) {
-            // Sampled directly from iOS 26 dark tab bar (#191A1D at ~74% over sharp 2dp blur):
-            // stays sleek dark smoke over black while keeping white text/shapes behind it crisp.
-            r = solid ? 0x12 : 0x19;
-            g = solid ? 0x13 : 0x1A;
-            b = solid ? 0x16 : 0x1D;
+            // Deep smoked glass (#0E1013 at ~48%): stays dark over pitch-black Reels while
+            // letting bright video/photos clearly refract through the pill like iOS 26.
+            r = solid ? 0x10 : 0x0E;
+            g = solid ? 0x12 : 0x10;
+            b = solid ? 0x15 : 0x13;
         } else {
             // iOS light glass tint: pure white.
             r = 0xFF;

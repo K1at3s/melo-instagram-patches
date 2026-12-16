@@ -298,15 +298,16 @@ final class LiquidGlassDrawable extends Drawable {
      * has the same brightness as the icons.
      */
     private float tintTarget() {
-        // Measured directly from iOS 26 screenshots: ~62% crisp white in light mode and ~74%
-        // #191A1D smoked glass in dark mode & Reels over a sharp 2dp backdrop blur.
+        // Real iOS 26 Liquid Glass is genuinely translucent: ~38% luminous white in light mode
+        // and ~48% deep smoked glass (#0E1013) in dark mode & Reels over a sharp 2dp blur so
+        // content visibly refracts through the glass.
         float base = dark
-                ? Math.min(0.88f, 0.36f + 0.62f * style.opacity)
+                ? Math.min(0.84f, 0.24f + 0.62f * style.opacity)
                 : style.opacity;
         if (backdropLuminance < 0f || overMedia) return base;
-        float extra = dark ? 0.05f * smoothstep(0.45f, 0.85f, backdropLuminance)
-                : 0.06f * (1f - smoothstep(0.22f, 0.62f, backdropLuminance));
-        return Math.min(0.88f, base + extra);
+        float extra = dark ? 0.06f * smoothstep(0.45f, 0.85f, backdropLuminance)
+                : 0.08f * (1f - smoothstep(0.22f, 0.62f, backdropLuminance));
+        return Math.min(0.84f, base + extra);
     }
 
     /** The material's color, with the Tint setting mixed in. */
@@ -495,7 +496,7 @@ final class LiquidGlassDrawable extends Drawable {
         // 28dp inward at the default strength (60%), the negative sign samples inside the pill.
         float strength = !refract ? 0f
                 : southstar21 ? -28f * density * refraction / 0.6f
-                : refraction * 0.22f * pill.height() * (1f + 0.75f * liquid);
+                : refraction * 0.24f * pill.height() * (1f + 0.7f * liquid);
         int pad = (int) Math.ceil(Math.max(Math.abs(strength) * 1.1f, blurRadiusPx * 2f)) + 2;
 
         int w = Math.round(pill.width()) + 2 * pad;
@@ -640,19 +641,18 @@ final class LiquidGlassDrawable extends Drawable {
         shader.setFloatUniform("origin", pad, pad);
         shader.setFloatUniform("size", w - 2f * pad, h - 2f * pad);
         shader.setFloatUniform("radius", radius);
-        // Tight, crisp optical bezel at the rim (10dp at rest) so the center stays distortion-free
-        // and the edges never smear into a blurry band.
-        shader.setFloatUniform("bezel", Math.min(radius, (southstar21 ? 20f : 10f + 8f * liquid) * density));
+        // Tight, crisp optical bezel at the rim (12dp at rest) so the center stays clean while
+        // the curved rim visibly bends & magnifies content behind it like real iOS 26 glass.
+        shader.setFloatUniform("bezel", Math.min(radius, (southstar21 ? 20f : 12f + 8f * liquid) * density));
         shader.setFloatUniform("strength", strength);
-        // Subtle fringe, a few px at the very rim at most; negative with strength so it follows
-        // the same direction.
-        shader.setFloatUniform("dispersion", Math.max(-2f * density, Math.min(2f * density, strength * 0.08f)));
-        // Vibrancy (115% by default); the southstar21 style's glass is a fifth more saturated.
+        // Subtle chromatic dispersion along the curved rim.
+        shader.setFloatUniform("dispersion", Math.max(-2.5f * density, Math.min(2.5f * density, strength * 0.10f)));
+        // Vibrancy (135% by default) keeps refracted colors vivid through the glass.
         shader.setFloatUniform("saturation", style.vibrancy * (southstar21 ? 1.2f : 1f));
-        // Keep the edge crisp without punching a blurry bright halo around the pill.
-        shader.setFloatUniform("edgeClear", dark ? 0.18f : style.edgeClarity);
-        shader.setFloatUniform("edgeWidth", 3.0f * density);
-        shader.setFloatUniform("sideGlare", dark ? 0f : style.glare * 0.28f);
+        // Clear the very outer rim so optical edge refraction pops like cut crystal with zero fog.
+        shader.setFloatUniform("edgeClear", dark ? 0.45f : style.edgeClarity);
+        shader.setFloatUniform("edgeWidth", 3.5f * density);
+        shader.setFloatUniform("sideGlare", 0f);
         int material = materialColor(255);
         tintR = Color.red(material) / 255f;
         tintG = Color.green(material) / 255f;
@@ -710,12 +710,12 @@ final class LiquidGlassDrawable extends Drawable {
             if (rimShader == null || shaderRim != style.rim) {
                 shaderRim = style.rim;
                 rimShader = new LinearGradient(0, 0, 0, 1,
-                        new int[]{Color.argb(rimAlpha(0x4C), 0xFF, 0xFF, 0xFF),
-                                Color.argb(rimAlpha(0x16), 0xFF, 0xFF, 0xFF),
-                                Color.argb(rimAlpha(0x2C), 0xFF, 0xFF, 0xFF)},
+                        new int[]{Color.argb(rimAlpha(0x64), 0xFF, 0xFF, 0xFF),
+                                Color.argb(rimAlpha(0x1E), 0xFF, 0xFF, 0xFF),
+                                Color.argb(rimAlpha(0x3C), 0xFF, 0xFF, 0xFF)},
                         new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
             }
-            rimPaint.setStrokeWidth(Math.max(1f, 0.65f * density));
+            rimPaint.setStrokeWidth(Math.max(1f, 0.70f * density));
             rimPaint.setColor(Color.WHITE);
             shaderMatrix.setScale(1f, pill.height());
             shaderMatrix.postTranslate(0f, pill.top);
@@ -723,14 +723,14 @@ final class LiquidGlassDrawable extends Drawable {
             rimPaint.setShader(rimShader);
         } else if (style.tiltLight) {
             // Dimmer than at rest, so the glint sliding along it stands out.
-            rimPaint.setStrokeWidth(Math.max(1f, 0.75f * density));
+            rimPaint.setStrokeWidth(Math.max(1f, 0.80f * density));
             rimPaint.setShader(null);
             rimPaint.setColor(Color.argb(rimAlpha(0xAA), 0xFF, 0xFF, 0xFF));
         } else {
-            rimPaint.setStrokeWidth(Math.max(1f, 0.75f * density));
+            rimPaint.setStrokeWidth(Math.max(1f, 0.80f * density));
             rimPaint.setShader(null);
             // Crisp light-mode edge matching iOS 26 Liquid Glass.
-            rimPaint.setColor(Color.argb(rimAlpha(0xE0), 0xFF, 0xFF, 0xFF));
+            rimPaint.setColor(Color.argb(rimAlpha(0xEC), 0xFF, 0xFF, 0xFF));
         }
         float half = rimPaint.getStrokeWidth() / 2f;
         rimRect.set(pill.left + half, pill.top + half, pill.right - half, pill.bottom - half);
