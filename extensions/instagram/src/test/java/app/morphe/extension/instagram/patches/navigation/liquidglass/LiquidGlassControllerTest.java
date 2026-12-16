@@ -60,7 +60,9 @@ public class LiquidGlassControllerTest {
         assertEquals(24, style.sideMarginDp);
         assertEquals(18, style.selectionWidthDp);
         assertEquals(3, style.selectionInsetDp);
-        assertEquals(0xFF0E1013, style.material(true, 255));
+        assertEquals(0xFF0C1014, style.material(true, 255));
+        assertEquals(12, style.blurDp);
+        assertEquals(0.12f, style.refraction, 0.001f);
         assertEquals(0xFFFFFFFF, style.material(false, 255));
         assertEquals(0.28f, style.opacity, 0.001f);
         assertFalse(style.tiltLight);
@@ -313,12 +315,12 @@ public class LiquidGlassControllerTest {
         assertEquals(0, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
 
         // Reels stops cleanly above the pill so native author, caption, seekbar, and right rail
-        // never overlap or vanish, while the pill renders luminous smoked glass (#202227).
+        // never overlap or vanish, and uses the same clear iPhone-style glass (#0C1014).
         homeTab.setSelected(false);
         reelsTab.setSelected(true);
         glassController.onPreDraw();
         assertEquals(bar.getLayoutParams().height, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
-        assertEquals(0xFF202227, drawable.materialColor(255));
+        assertEquals(0xFF0C1014, drawable.materialColor(255));
 
         // Switching back to Home restores full-bleed content behind the glass pill.
         reelsTab.setSelected(false);
