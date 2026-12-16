@@ -526,8 +526,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         }
 
         glass.setDark(isDark());
-        glass.setOverMedia(previewOverMedia != null ? previewOverMedia
-                : isReelsSelected() && LiquidGlassNavBar.effectsActive() && LiquidGlassNavBar.reelsClearGlass());
+        glass.setOverMedia(previewOverMedia != null ? previewOverMedia : isReelsSelected());
 
         if (shadow != null && shadow.getAlpha() != 0f) shadow.setAlpha(0f);
 
