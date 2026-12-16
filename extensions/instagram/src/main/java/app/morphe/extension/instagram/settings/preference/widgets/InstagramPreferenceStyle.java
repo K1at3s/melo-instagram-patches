@@ -380,7 +380,14 @@ public final class InstagramPreferenceStyle {
         shape.setColor(cardBackgroundColor());
         shape.setCornerRadii(radii);
         int inset = dp(context, CARD_MARGIN_DP);
-        return new InsetDrawable(shape, inset, 0, inset, 0);
+        return new InsetDrawable(shape, inset, 0, inset, 0) {
+            @Override
+            public boolean getPadding(Rect padding) {
+                // Keep the row's own CARD_MARGIN_DP + CARD_PADDING_DP padding intact instead of
+                // letting View.setBackground() collapse it down to the card inset (0dp inner padding).
+                return false;
+            }
+        };
     }
 
     /** Applies the grouped card background to any preference row view. */
