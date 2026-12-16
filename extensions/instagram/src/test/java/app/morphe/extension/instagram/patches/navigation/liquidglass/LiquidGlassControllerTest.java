@@ -62,7 +62,7 @@ public class LiquidGlassControllerTest {
         assertEquals(3, style.selectionInsetDp);
         assertEquals(0xFF0E1013, style.material(true, 255));
         assertEquals(0xFFFFFFFF, style.material(false, 255));
-        assertEquals(0.38f, style.opacity, 0.001f);
+        assertEquals(0.28f, style.opacity, 0.001f);
         assertFalse(style.tiltLight);
         assertFalse(SharedPref.getBooleanPref(Settings.GLASS_REELS_FULL_SCREEN));
     }

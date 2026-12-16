@@ -78,8 +78,8 @@ public final class NavbarStyle {
         this.version = version;
         blurDp = intPref(Settings.GLASS_BLUR_RADIUS, 0, 40, 2);
         refraction = intPref(Settings.GLASS_REFRACTION, 0, 100, 85) / 100f;
-        opacity = intPref(Settings.GLASS_OPACITY, 0, 100, 38) / 100f;
-        vibrancy = 1.35f;
+        opacity = intPref(Settings.GLASS_OPACITY, 0, 100, 28) / 100f;
+        vibrancy = 1.45f;
         edgeClarity = 0.55f;
         rim = 1.0f;
         glare = 0.20f;
