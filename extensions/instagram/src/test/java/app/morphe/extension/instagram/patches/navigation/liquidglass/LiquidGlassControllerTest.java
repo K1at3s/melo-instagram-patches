@@ -61,7 +61,7 @@ public class LiquidGlassControllerTest {
         assertEquals(18, style.selectionWidthDp);
         assertEquals(3, style.selectionInsetDp);
         assertEquals(0xFF0C1014, style.material(true, 255));
-        assertEquals(12, style.blurDp);
+        assertEquals(12f, style.blurDp, 0.001f);
         assertEquals(0.12f, style.refraction, 0.001f);
         assertEquals(0xFFFFFFFF, style.material(false, 255));
         assertEquals(0.28f, style.opacity, 0.001f);
