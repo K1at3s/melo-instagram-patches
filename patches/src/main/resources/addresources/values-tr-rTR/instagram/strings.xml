@@ -319,6 +319,7 @@
     <string name="piko_category_about">Hakkında</string>
     <string name="piko_export_pref">Melo ayarlarını dışa aktar</string>
     <string name="piko_import_pref">Melo ayarlarını içe aktar</string>
+    <string name="piko_apply_restart">Uygula ve yeniden başlat</string>
     <string name="piko_reset_pref">Melo ayarlarını sıfırla</string>
     <string name="piko_reset_pref_confirm">Melo ayarları sıfırlansın mı?</string>
     <string name="piko_reset_pref_success">Melo ayarları sıfırlandı</string>
