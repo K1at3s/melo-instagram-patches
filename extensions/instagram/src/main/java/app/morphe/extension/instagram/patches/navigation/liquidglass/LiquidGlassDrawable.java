@@ -272,6 +272,7 @@ final class LiquidGlassDrawable extends Drawable {
     void setOverMedia(boolean overMedia) {
         if (this.overMedia == overMedia) return;
         this.overMedia = overMedia;
+        effectsValid = false;
         invalidateSelf();
     }
 
@@ -298,13 +299,15 @@ final class LiquidGlassDrawable extends Drawable {
      * has the same brightness as the icons.
      */
     private float tintTarget() {
-        // Real iOS 26 Liquid Glass is genuinely translucent: ~38% luminous white in light mode
-        // and ~48% deep smoked glass (#0E1013) in dark mode & Reels over a sharp 2dp blur so
-        // content visibly refracts through the glass.
+        // Real iOS 26 Liquid Glass is genuinely translucent on Feed/Explore (~38% luminous white
+        // in light mode, ~48% smoked glass in dark mode). On Reels (overMedia, sitting over
+        // Instagram's black bottom strip), use a luminous dark charcoal glass (~82%) so the pill
+        // stays sleek smoked glass with a crisp rim and never turns pitch-black.
+        if (overMedia && dark) return 0.84f;
         float base = dark
                 ? Math.min(0.84f, 0.24f + 0.62f * style.opacity)
                 : style.opacity;
-        if (backdropLuminance < 0f || overMedia) return base;
+        if (backdropLuminance < 0f) return base;
         float extra = dark ? 0.06f * smoothstep(0.45f, 0.85f, backdropLuminance)
                 : 0.08f * (1f - smoothstep(0.22f, 0.62f, backdropLuminance));
         return Math.min(0.84f, base + extra);
@@ -312,6 +315,9 @@ final class LiquidGlassDrawable extends Drawable {
 
     /** The material's color, with the Tint setting mixed in. */
     int materialColor(int alpha) {
+        if (overMedia && dark && !style.solid) {
+            return Color.argb(alpha, 0x20, 0x22, 0x27);
+        }
         return style.material(dark, alpha);
     }
 

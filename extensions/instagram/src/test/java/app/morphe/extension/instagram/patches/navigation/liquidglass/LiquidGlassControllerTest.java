@@ -259,7 +259,7 @@ public class LiquidGlassControllerTest {
     }
 
     @Test
-    public void reelsTabKeepsVideoFullBleedAndLiftsOverlaySiblingsAbovePill() throws Exception {
+    public void reelsTabStopsCleanlyAbovePillAndUsesSmokedGlass() throws Exception {
         SharedPref.setBooleanPref(Settings.GLASS_REELS_CLEAR_GLASS.key, true);
         ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
         Activity activity = controller.get();
@@ -271,20 +271,6 @@ public class LiquidGlassControllerTest {
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
         contentLp.bottomMargin = 96;
         root.addView(content, contentLp);
-
-        // Simulate a Reels page: full-screen video TextureView + full-screen cover ImageView + overlay ViewGroup.
-        FrameLayout reelPage = new FrameLayout(activity);
-        android.view.TextureView video = new android.view.TextureView(activity);
-        android.widget.ImageView cover = new android.widget.ImageView(activity);
-        FrameLayout overlay = new FrameLayout(activity);
-        reelPage.addView(video, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        reelPage.addView(cover, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        reelPage.addView(overlay, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        content.addView(reelPage, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         LinearLayout bar = new LinearLayout(activity);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -311,6 +297,10 @@ public class LiquidGlassControllerTest {
         java.lang.reflect.Field reelsField = LiquidGlassController.class.getDeclaredField("reelsTabId");
         reelsField.setAccessible(true);
         reelsField.setInt(glassController, 1002);
+        java.lang.reflect.Field glassField = LiquidGlassController.class.getDeclaredField("glass");
+        glassField.setAccessible(true);
+        LiquidGlassDrawable drawable = (LiquidGlassDrawable) glassField.get(glassController);
+
         glassController.install();
         glassController.onPreDraw();
         decor.measure(
@@ -319,31 +309,22 @@ public class LiquidGlassControllerTest {
         decor.layout(0, 0, 400, 1000);
         glassController.onPreDraw();
 
-        // Switch to Reels tab with clearer glass on: content stays full-bleed behind the pill
-        // (no black bar), video and cover stay unshifted, and the overlay lifts cleanly above the pill.
-        homeTab.setSelected(false);
-        reelsTab.setSelected(true);
-        glassController.onPreDraw();
-
+        // Home tab extends full-bleed behind the glass pill.
         assertEquals(0, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
-        assertEquals(0f, video.getTranslationY(), 0.001f);
-        assertEquals(0f, cover.getTranslationY(), 0.001f);
-        assertTrue("Expected Reels overlay to lift above the glass pill, got " + overlay.getTranslationY(),
-                overlay.getTranslationY() <= -bar.getHeight());
 
-        // Switching back to Home restores the overlay translation cleanly.
-        reelsTab.setSelected(false);
-        homeTab.setSelected(true);
-        glassController.onPreDraw();
-        assertEquals(0f, overlay.getTranslationY(), 0.001f);
-
-        // When clearer glass on Reels is turned off, Reels stops above the pill instead.
-        SharedPref.setBooleanPref(Settings.GLASS_REELS_CLEAR_GLASS.key, false);
+        // Reels stops cleanly above the pill so native author, caption, seekbar, and right rail
+        // never overlap or vanish, while the pill renders luminous smoked glass (#202227).
         homeTab.setSelected(false);
         reelsTab.setSelected(true);
         glassController.onPreDraw();
         assertEquals(bar.getLayoutParams().height, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
-        SharedPref.setBooleanPref(Settings.GLASS_REELS_CLEAR_GLASS.key, Settings.GLASS_REELS_CLEAR_GLASS.defaultValue);
+        assertEquals(0xFF202227, drawable.materialColor(255));
+
+        // Switching back to Home restores full-bleed content behind the glass pill.
+        reelsTab.setSelected(false);
+        homeTab.setSelected(true);
+        glassController.onPreDraw();
+        assertEquals(0, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
 
         bar.removeCallbacks(null);
         controller.destroy();
@@ -401,175 +382,6 @@ public class LiquidGlassControllerTest {
         homeTab.setSelected(true);
         glassController.onPreDraw();
         assertFalse("Returning to Home in light theme should restore light glass", drawable.isDark());
-
-        bar.removeCallbacks(null);
-        controller.destroy();
-    }
-
-    @Test
-    public void photoReelLiftsCaptionEvenWhenOffscreenPrefetchedVideoExists() throws Exception {
-        SharedPref.setBooleanPref(Settings.GLASS_REELS_CLEAR_GLASS.key, true);
-        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
-        Activity activity = controller.get();
-        activity.getResources().getDisplayMetrics().density = 2f;
-
-        FrameLayout root = new FrameLayout(activity);
-        FrameLayout content = new FrameLayout(activity);
-        FrameLayout.LayoutParams contentLp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
-        contentLp.bottomMargin = 96;
-        root.addView(content, contentLp);
-
-        // Prefetched off-screen video Reel page (below the viewport).
-        FrameLayout offscreenVideoPage = new FrameLayout(activity);
-        android.view.TextureView prefetchedVideo = new android.view.TextureView(activity);
-        offscreenVideoPage.addView(prefetchedVideo, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        FrameLayout.LayoutParams offscreenLp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
-        offscreenLp.topMargin = 1200;
-        content.addView(offscreenVideoPage, offscreenLp);
-
-        // Currently visible photo-carousel Reel page (no video surface, bottom caption block).
-        FrameLayout photoPage = new FrameLayout(activity);
-        android.widget.ImageView photo = new android.widget.ImageView(activity);
-        photoPage.addView(photo, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        FrameLayout captionBlock = new FrameLayout(activity);
-        android.widget.TextView caption = new android.widget.TextView(activity);
-        caption.setText("Post-style reel caption");
-        captionBlock.addView(caption, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT));
-        photoPage.addView(captionBlock, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, 140, Gravity.BOTTOM));
-        content.addView(photoPage, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-
-        LinearLayout bar = new LinearLayout(activity);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        View homeTab = new View(activity);
-        homeTab.setId(3001);
-        homeTab.setSelected(true);
-        View reelsTab = new View(activity);
-        reelsTab.setId(3002);
-        bar.addView(homeTab, new LinearLayout.LayoutParams(120, 96));
-        bar.addView(reelsTab, new LinearLayout.LayoutParams(120, 96));
-        root.addView(bar, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, 96, Gravity.BOTTOM));
-
-        activity.setContentView(root);
-        controller.visible();
-
-        View decor = activity.getWindow().getDecorView();
-        decor.measure(
-                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
-        decor.layout(0, 0, 400, 1000);
-
-        LiquidGlassController glassController = new LiquidGlassController(bar, null, true);
-        java.lang.reflect.Field reelsField = LiquidGlassController.class.getDeclaredField("reelsTabId");
-        reelsField.setAccessible(true);
-        reelsField.setInt(glassController, 3002);
-        glassController.install();
-        glassController.onPreDraw();
-        decor.measure(
-                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
-        decor.layout(0, 0, 400, 1000);
-        glassController.onPreDraw();
-
-        homeTab.setSelected(false);
-        reelsTab.setSelected(true);
-        glassController.onPreDraw();
-
-        assertTrue("Expected photo-reel caption to lift above pill even with off-screen prefetched video, got "
-                        + captionBlock.getTranslationY(),
-                captionBlock.getTranslationY() <= -bar.getHeight());
-
-        // Simulate Instagram slightly nudging translationY while scrolled: repeated pre-draws must
-        // never stack negative lifts and push the author/caption off the top of the screen.
-        float firstLift = captionBlock.getTranslationY();
-        captionBlock.setTranslationY(firstLift + 2f);
-        glassController.onPreDraw();
-        assertEquals("Lifted overlay must stay bounded and never stack negative translationY",
-                firstLift, captionBlock.getTranslationY(), 1f);
-        assertFalse("Lifted overlay parent must be unclipped so author/caption never vanishes",
-                photoPage.getClipChildren());
-
-        bar.removeCallbacks(null);
-        controller.destroy();
-    }
-
-    @Test
-    public void iconOnlyRightRailInTightWrapperIsLiftedAbovePill() throws Exception {
-        SharedPref.setBooleanPref(Settings.GLASS_REELS_CLEAR_GLASS.key, true);
-        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
-        Activity activity = controller.get();
-        activity.getResources().getDisplayMetrics().density = 2f;
-
-        FrameLayout root = new FrameLayout(activity);
-        FrameLayout content = new FrameLayout(activity);
-        FrameLayout.LayoutParams contentLp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
-        contentLp.bottomMargin = 96;
-        root.addView(content, contentLp);
-
-        FrameLayout reelPage = new FrameLayout(activity);
-        android.widget.ImageView media = new android.widget.ImageView(activity);
-        reelPage.addView(media, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-
-        // Narrow icon-only right rail (no TextView, e.g. with HideMetrics on) inside a same-width wrapper.
-        FrameLayout railWrapper = new FrameLayout(activity);
-        railWrapper.setClipChildren(true);
-        LinearLayout rightRail = new LinearLayout(activity);
-        rightRail.setOrientation(LinearLayout.VERTICAL);
-        rightRail.addView(new android.widget.ImageView(activity), new LinearLayout.LayoutParams(64, 64));
-        railWrapper.addView(rightRail, new FrameLayout.LayoutParams(64, 300, Gravity.BOTTOM));
-        reelPage.addView(railWrapper, new FrameLayout.LayoutParams(64, 300, Gravity.BOTTOM | Gravity.END));
-        content.addView(reelPage, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-
-        LinearLayout bar = new LinearLayout(activity);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        View homeTab = new View(activity);
-        homeTab.setId(4001);
-        homeTab.setSelected(true);
-        View reelsTab = new View(activity);
-        reelsTab.setId(4002);
-        bar.addView(homeTab, new LinearLayout.LayoutParams(120, 96));
-        bar.addView(reelsTab, new LinearLayout.LayoutParams(120, 96));
-        root.addView(bar, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, 96, Gravity.BOTTOM));
-
-        activity.setContentView(root);
-        controller.visible();
-
-        View decor = activity.getWindow().getDecorView();
-        decor.measure(
-                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
-        decor.layout(0, 0, 400, 1000);
-
-        LiquidGlassController glassController = new LiquidGlassController(bar, null, true);
-        java.lang.reflect.Field reelsField = LiquidGlassController.class.getDeclaredField("reelsTabId");
-        reelsField.setAccessible(true);
-        reelsField.setInt(glassController, 4002);
-        glassController.install();
-        glassController.onPreDraw();
-        decor.measure(
-                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
-        decor.layout(0, 0, 400, 1000);
-        glassController.onPreDraw();
-
-        homeTab.setSelected(false);
-        reelsTab.setSelected(true);
-        glassController.onPreDraw();
-
-        assertTrue("Expected icon-only right rail wrapper to lift above pill, got " + railWrapper.getTranslationY(),
-                railWrapper.getTranslationY() <= -bar.getHeight());
-        assertFalse("Right rail parent must be unclipped when lifted", reelPage.getClipChildren());
 
         bar.removeCallbacks(null);
         controller.destroy();
