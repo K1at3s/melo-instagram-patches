@@ -142,7 +142,7 @@ final class LiquidGlassDrawable extends Drawable {
 
             // Faint inner glow along the top for depth.
             "  float top = 1.0 - smoothstep(0.0, size.y * 0.55, coord.y - origin.y);\n" +
-            "  col.rgb += half3(top * mix(0.04, 0.03, dark)) * w;\n" +
+            "  col.rgb += half3(top * mix(0.03, 0.015, dark)) * w;\n" +
 
             "  col.a = clamp(col.a, 0.0, 1.0);\n" +
             "  col.rgb = clamp(col.rgb, 0.0, w * col.a);\n" +
@@ -651,10 +651,10 @@ final class LiquidGlassDrawable extends Drawable {
         // Vibrancy (125% by default); the southstar21 style's glass is a fifth more saturated.
         shader.setFloatUniform("saturation", style.vibrancy * (southstar21 ? 1.2f : 1f));
         // Clear the very rim slightly in both modes so curved-edge refraction reads like iOS 26
-        // while keeping the pill body readable behind icons.
-        shader.setFloatUniform("edgeClear", dark ? style.edgeClarity : style.edgeClarity * 0.45f);
+        // while keeping the pill body dark and readable behind icons.
+        shader.setFloatUniform("edgeClear", dark ? style.edgeClarity * 0.70f : style.edgeClarity * 0.45f);
         shader.setFloatUniform("edgeWidth", 3.5f * density);
-        shader.setFloatUniform("sideGlare", dark ? 0.08f : style.glare * 0.32f);
+        shader.setFloatUniform("sideGlare", dark ? 0.04f : style.glare * 0.32f);
         int material = materialColor(255);
         tintR = Color.red(material) / 255f;
         tintG = Color.green(material) / 255f;
@@ -714,12 +714,12 @@ final class LiquidGlassDrawable extends Drawable {
                 // Unit gradients (0..1 down the pill), sized and placed below with a matrix.
                 shaderRim = style.rim;
                 edgeGlowShader = new LinearGradient(0, 0, 0, 1,
-                        Color.argb(0, 0xFF, 0xFF, 0xFF), Color.argb(rimAlpha(0x1C), 0xFF, 0xFF, 0xFF),
+                        Color.argb(0, 0xFF, 0xFF, 0xFF), Color.argb(rimAlpha(0x10), 0xFF, 0xFF, 0xFF),
                         Shader.TileMode.CLAMP);
                 rimShader = new LinearGradient(0, 0, 0, 1,
-                        new int[]{Color.argb(rimAlpha(0xB8), 0xFF, 0xFF, 0xFF),
-                                Color.argb(rimAlpha(0x38), 0xFF, 0xFF, 0xFF),
-                                Color.argb(rimAlpha(0x68), 0xFF, 0xFF, 0xFF)},
+                        new int[]{Color.argb(rimAlpha(0x5C), 0xFF, 0xFF, 0xFF),
+                                Color.argb(rimAlpha(0x1E), 0xFF, 0xFF, 0xFF),
+                                Color.argb(rimAlpha(0x34), 0xFF, 0xFF, 0xFF)},
                         new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
             }
             shaderMatrix.setScale(1f, glow);
@@ -727,7 +727,7 @@ final class LiquidGlassDrawable extends Drawable {
             edgeGlowShader.setLocalMatrix(shaderMatrix);
             edgeGlowPaint.setShader(edgeGlowShader);
             canvas.drawRoundRect(pill, radius, radius, edgeGlowPaint);
-            rimPaint.setStrokeWidth(Math.max(1f, 0.75f * density));
+            rimPaint.setStrokeWidth(Math.max(1f, 0.65f * density));
             rimPaint.setColor(Color.WHITE);
             shaderMatrix.setScale(1f, pill.height());
             shaderMatrix.postTranslate(0f, pill.top);

@@ -643,7 +643,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             }
         }
         int visited = 0;
-        while (!queue.isEmpty() && visited++ < 1500) {
+        int[] childLoc = new int[2];
+        while (!queue.isEmpty() && visited++ < 4000) {
             View v = queue.poll();
             if (v.getVisibility() != View.VISIBLE) continue;
             if (isVideoSurface(v)) {
@@ -656,7 +657,12 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) {
                     View child = g.getChildAt(i);
-                    if (child.getVisibility() == View.VISIBLE) queue.add(child);
+                    if (child.getVisibility() != View.VISIBLE) continue;
+                    if (rootWidth > 0 && child.getWidth() > 0) {
+                        child.getLocationInWindow(childLoc);
+                        if (childLoc[0] + child.getWidth() <= 0 || childLoc[0] >= rootWidth) continue;
+                    }
+                    queue.add(child);
                 }
             }
         }
@@ -689,13 +695,13 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             }
         }
 
+        // A reel that is a photo carousel has no visible video surface (even when a prefetched
+        // neighbor page in ViewPager2 has one), so if the video-based walk found no overlays,
+        // fall back to picking bottom-anchored text/rail containers structurally.
+        if (found.isEmpty()) scanPhotoReelOverlays(windowBottom, seen, found);
         for (View old : reelOverlays) {
             if (!seen.containsKey(old)) restoreOverlay(old);
         }
-        // A reel that is a photo carousel has no video surface at all, so the walk above finds
-        // nothing and the caption stays under the pill. Fall back to picking bottom-anchored
-        // text/rail containers structurally.
-        if (videos.isEmpty()) scanPhotoReelOverlays(windowBottom, seen, found);
         reelOverlays.clear();
         reelOverlays.addAll(found);
     }
@@ -714,12 +720,17 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             if (root instanceof ViewGroup && root.getVisibility() == View.VISIBLE) queue.add(root);
         }
         int visited = 0;
-        while (!queue.isEmpty() && visited++ < 1500) {
+        int rootWidth = bar.getRootView().getWidth();
+        while (!queue.isEmpty() && visited++ < 4000) {
             View v = queue.poll();
             if (v.getVisibility() != View.VISIBLE || v.getWidth() <= 0 || v.getHeight() <= 0) continue;
             View parent = v.getParent() instanceof View ? (View) v.getParent() : null;
             if (parent == null) continue;
             parent.getLocationInWindow(loc);
+            if (rootWidth > 0) {
+                int left = loc[0] + v.getLeft();
+                if (left + v.getWidth() <= 0 || left >= rootWidth) continue;
+            }
             int bottom = loc[1] + v.getBottom();
             boolean onBottom = bottom > windowBottom - dp(160) && bottom <= windowBottom + dp(40);
             boolean fullSize = v.getWidth() >= parent.getWidth() * 9 / 10
@@ -947,6 +958,9 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
 
     private boolean isDark() {
         if (forcedDark != null) return forcedDark;
+        // Reels is always a dark surface with white tab icons even in light theme; Instagram 458
+        // doesn't always swap tab_bar's background to a black ColorDrawable on Reels.
+        if (isReelsSelected()) return true;
         Integer hint = glass.getHostColorHint();
         if (hint != null && Color.alpha(hint) > 0x80) {
             return luminance(hint) < 0.4f;

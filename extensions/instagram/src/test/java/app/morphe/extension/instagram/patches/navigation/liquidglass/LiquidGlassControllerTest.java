@@ -344,4 +344,145 @@ public class LiquidGlassControllerTest {
         bar.removeCallbacks(null);
         controller.destroy();
     }
+
+    @Test
+    public void lightThemeForcesDarkGlassOnReelsTab() throws Exception {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
+        Activity activity = controller.get();
+        activity.getResources().getDisplayMetrics().density = 2f;
+
+        FrameLayout root = new FrameLayout(activity);
+        LinearLayout bar = new LinearLayout(activity);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setBackground(new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE));
+        View homeTab = new View(activity);
+        homeTab.setId(2001);
+        homeTab.setSelected(true);
+        View reelsTab = new View(activity);
+        reelsTab.setId(2002);
+        bar.addView(homeTab, new LinearLayout.LayoutParams(120, 96));
+        bar.addView(reelsTab, new LinearLayout.LayoutParams(120, 96));
+        root.addView(bar, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, 96, Gravity.BOTTOM));
+
+        activity.setContentView(root);
+        controller.visible();
+
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+
+        LiquidGlassController glassController = new LiquidGlassController(bar, null, true);
+        java.lang.reflect.Field reelsField = LiquidGlassController.class.getDeclaredField("reelsTabId");
+        reelsField.setAccessible(true);
+        reelsField.setInt(glassController, 2002);
+        java.lang.reflect.Field glassField = LiquidGlassController.class.getDeclaredField("glass");
+        glassField.setAccessible(true);
+        LiquidGlassDrawable drawable = (LiquidGlassDrawable) glassField.get(glassController);
+
+        glassController.install();
+        glassController.onPreDraw();
+        assertFalse("Home tab in light theme should stay light glass", drawable.isDark());
+
+        // Switch to Reels without Instagram updating tab_bar's white ColorDrawable background.
+        homeTab.setSelected(false);
+        reelsTab.setSelected(true);
+        glassController.onPreDraw();
+        assertTrue("Reels tab must always use dark glass even in light theme", drawable.isDark());
+
+        // Switching back to Home returns to light glass.
+        reelsTab.setSelected(false);
+        homeTab.setSelected(true);
+        glassController.onPreDraw();
+        assertFalse("Returning to Home in light theme should restore light glass", drawable.isDark());
+
+        bar.removeCallbacks(null);
+        controller.destroy();
+    }
+
+    @Test
+    public void photoReelLiftsCaptionEvenWhenOffscreenPrefetchedVideoExists() throws Exception {
+        SharedPref.setBooleanPref(Settings.GLASS_REELS_CLEAR_GLASS.key, true);
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
+        Activity activity = controller.get();
+        activity.getResources().getDisplayMetrics().density = 2f;
+
+        FrameLayout root = new FrameLayout(activity);
+        FrameLayout content = new FrameLayout(activity);
+        FrameLayout.LayoutParams contentLp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+        contentLp.bottomMargin = 96;
+        root.addView(content, contentLp);
+
+        // Prefetched off-screen video Reel page (below the viewport).
+        FrameLayout offscreenVideoPage = new FrameLayout(activity);
+        android.view.TextureView prefetchedVideo = new android.view.TextureView(activity);
+        offscreenVideoPage.addView(prefetchedVideo, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        FrameLayout.LayoutParams offscreenLp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+        offscreenLp.topMargin = 1200;
+        content.addView(offscreenVideoPage, offscreenLp);
+
+        // Currently visible photo-carousel Reel page (no video surface, bottom caption block).
+        FrameLayout photoPage = new FrameLayout(activity);
+        android.widget.ImageView photo = new android.widget.ImageView(activity);
+        photoPage.addView(photo, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        FrameLayout captionBlock = new FrameLayout(activity);
+        android.widget.TextView caption = new android.widget.TextView(activity);
+        caption.setText("Post-style reel caption");
+        captionBlock.addView(caption, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        photoPage.addView(captionBlock, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, 140, Gravity.BOTTOM));
+        content.addView(photoPage, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        LinearLayout bar = new LinearLayout(activity);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        View homeTab = new View(activity);
+        homeTab.setId(3001);
+        homeTab.setSelected(true);
+        View reelsTab = new View(activity);
+        reelsTab.setId(3002);
+        bar.addView(homeTab, new LinearLayout.LayoutParams(120, 96));
+        bar.addView(reelsTab, new LinearLayout.LayoutParams(120, 96));
+        root.addView(bar, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, 96, Gravity.BOTTOM));
+
+        activity.setContentView(root);
+        controller.visible();
+
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+
+        LiquidGlassController glassController = new LiquidGlassController(bar, null, true);
+        java.lang.reflect.Field reelsField = LiquidGlassController.class.getDeclaredField("reelsTabId");
+        reelsField.setAccessible(true);
+        reelsField.setInt(glassController, 3002);
+        glassController.install();
+        glassController.onPreDraw();
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+        glassController.onPreDraw();
+
+        homeTab.setSelected(false);
+        reelsTab.setSelected(true);
+        glassController.onPreDraw();
+
+        assertTrue("Expected photo-reel caption to lift above pill even with off-screen prefetched video, got "
+                        + captionBlock.getTranslationY(),
+                captionBlock.getTranslationY() <= -bar.getHeight());
+
+        bar.removeCallbacks(null);
+        controller.destroy();
+    }
 }

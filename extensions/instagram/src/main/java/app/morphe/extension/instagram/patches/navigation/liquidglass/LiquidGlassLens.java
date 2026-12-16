@@ -1172,11 +1172,12 @@ final class LiquidGlassLens extends View {
     }
 
     /**
-     * The resting capsule's alpha: bright frosted grey on dark/Reels (~24% white) and soft
-     * neutral grey on light (~12.5% black), scaled by the Selection shade setting and {@code fade}.
+     * The resting capsule's alpha: subtle smoked white on dark/Reels (~14% white) and soft
+     * neutral grey on light (~11% black), matching iOS 26, scaled by the Selection shade setting
+     * and {@code fade}.
      */
     private int shadeAlpha(boolean dark, float fade) {
-        float a = (dark ? 0x3E : 0x20) * style().selectionShade * fade;
+        float a = (dark ? 0x24 : 0x1C) * style().selectionShade * fade;
         return Math.max(0, Math.min(255, Math.round(a)));
     }
 
