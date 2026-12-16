@@ -245,6 +245,9 @@ public class ButtonPref extends Preference {
         if (key.equals(Constants.PIKO_FRAGMENT_DEV_OPTIONS)) {
             return UI.DRAWABLE_GEAR_ICON;
         }
+        if (key.equals(Constants.PIKO_FRAGMENT_LOCAL_PLUS)) {
+            return UI.DRAWABLE_LOCAL_PLUS_ICON;
+        }
         if (key.equals(Constants.PIKO_FRAGMENT_ABOUT)) {
             return UI.DRAWABLE_DEBUG_ICON;
         }
