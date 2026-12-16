@@ -486,6 +486,14 @@ public class LiquidGlassControllerTest {
                         + captionBlock.getTranslationY(),
                 captionBlock.getTranslationY() <= -bar.getHeight());
 
+        // Simulate Instagram slightly nudging translationY while scrolled: repeated pre-draws must
+        // never stack negative lifts and push the author/caption off the top of the screen.
+        float firstLift = captionBlock.getTranslationY();
+        captionBlock.setTranslationY(firstLift + 2f);
+        glassController.onPreDraw();
+        assertEquals("Lifted overlay must stay bounded and never stack negative translationY",
+                firstLift, captionBlock.getTranslationY(), 1f);
+
         bar.removeCallbacks(null);
         controller.destroy();
     }

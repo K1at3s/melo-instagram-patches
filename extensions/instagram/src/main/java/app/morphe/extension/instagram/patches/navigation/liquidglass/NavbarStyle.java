@@ -76,21 +76,21 @@ public final class NavbarStyle {
 
     private NavbarStyle(int version) {
         this.version = version;
-        blurDp = intPref(Settings.GLASS_BLUR_RADIUS, 0, 40, 8);
-        refraction = intPref(Settings.GLASS_REFRACTION, 0, 100, 60) / 100f;
-        opacity = intPref(Settings.GLASS_OPACITY, 0, 100, 55) / 100f;
-        vibrancy = 1.25f;
-        edgeClarity = 0.55f;
+        blurDp = intPref(Settings.GLASS_BLUR_RADIUS, 0, 40, 4);
+        refraction = intPref(Settings.GLASS_REFRACTION, 0, 100, 80) / 100f;
+        opacity = intPref(Settings.GLASS_OPACITY, 0, 100, 36) / 100f;
+        vibrancy = 1.30f;
+        edgeClarity = 0.72f;
         rim = 1.0f;
         glare = 0.30f;
-        shadow = 0.50f;
+        shadow = 0.45f;
         int tintIndex = intPref(Settings.GLASS_TINT, 0, TINT_COLORS.length - 1, 0);
         tint = TINT_COLORS[tintIndex];
-        heightDp = intPref(Settings.GLASS_PILL_HEIGHT, 48, 84, 60);
-        sideMarginDp = intPref(Settings.GLASS_SIDE_MARGIN, 0, 60, 22);
-        bottomGapDp = 18;
+        heightDp = intPref(Settings.GLASS_PILL_HEIGHT, 48, 84, 56);
+        sideMarginDp = intPref(Settings.GLASS_SIDE_MARGIN, 0, 60, 16);
+        bottomGapDp = 14;
         roundness = intPref(Settings.GLASS_ROUNDNESS, 10, 100, 100) / 100f;
-        tabInsetDp = 10;
+        tabInsetDp = 8;
         selectionShade = 1.0f;
         // iOS resting indicator = (tabWidth + 20) - 2*5 insets = tabWidth + 10.
         selectionWidthDp = 10;
@@ -136,11 +136,11 @@ public final class NavbarStyle {
     int material(boolean dark, int alpha) {
         int r, g, b;
         if (dark) {
-            // iOS IGColorGray1600: the exact dark glass material color. Anything greyer turns
-            // into a pale haze once the video behind it shows through the blur.
-            r = 0x0C;
-            g = 0x10;
-            b = 0x14;
+            // Deep cool smoke (~#14161A): dark over pitch-black Reels while letting bright video
+            // visibly refract through the glass instead of turning into a solid black bar.
+            r = solid ? 0x10 : 0x14;
+            g = solid ? 0x12 : 0x16;
+            b = solid ? 0x15 : 0x1A;
         } else {
             // iOS light glass tint: pure white.
             r = 0xFF;
