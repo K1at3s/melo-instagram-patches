@@ -14,8 +14,8 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.graphics.drawable.InsetDrawable;
 import android.preference.Preference;
+import android.preference.PreferenceActivity;
 import android.preference.PreferenceCategory;
-import android.preference.PreferenceManager;
 import android.preference.PreferenceScreen;
 import android.view.View;
 import android.widget.TextView;
@@ -23,21 +23,27 @@ import android.widget.TextView;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
-import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import app.morphe.extension.instagram.constants.Constants;
 import app.morphe.extension.shared.Utils;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30, manifest = Config.NONE)
 public class InstagramPreferenceStyleTest {
+    public static class Host extends PreferenceActivity {}
+
+    private Host host;
     private Context context;
 
     @Before
     public void setUp() {
-        context = RuntimeEnvironment.getApplication();
-        Utils.setContext(context);
+        host = Robolectric.buildActivity(Host.class).create().get();
+        context = host;
+        Utils.setContext(host.getApplicationContext());
+        host.getPreferenceManager().setSharedPreferencesName(Constants.PIKO_SETTINGS);
     }
 
     private static Preference pref(Context context, String key) {
@@ -48,7 +54,7 @@ public class InstagramPreferenceStyleTest {
 
     @Test
     public void cardGroupsAreBoundedByCategories() {
-        PreferenceScreen screen = new PreferenceManager(context).createPreferenceScreen(context);
+        PreferenceScreen screen = host.getPreferenceManager().createPreferenceScreen(host);
 
         Preference leading = pref(context, "leading");
         screen.addPreference(leading);
