@@ -474,11 +474,9 @@ public final class SettingsActivity {
                     ? -1f : 1f;
             int width = view.getResources().getDisplayMetrics().widthPixels;
             view.setTranslationX(dir * width * 0.24f);
-            view.setAlpha(0.84f);
             view.animate()
                     .translationX(0f)
-                    .alpha(1f)
-                    .setDuration(240L)
+                    .setDuration(220L)
                     .setInterpolator(new android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f))
                     .start();
         }

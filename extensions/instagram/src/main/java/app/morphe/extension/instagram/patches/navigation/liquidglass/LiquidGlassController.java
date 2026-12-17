@@ -58,9 +58,6 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     /** iOS-style swipe depth for full-screen pagers (Reels, stories). Null in a preview. */
     private PageFx pageFx;
     private int scrollScanTick;
-    private int pageFxScanTick;
-    private static final android.view.animation.PathInterpolator IOS_EASE_OUT =
-            new android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f);
     private final int[] location = new int[2];
     /** How far the bar's container stops short of the screen bottom for the navigation bar. */
     private int bottomInset;
@@ -384,9 +381,6 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             }
             if (pageFx != null) {
                 boolean iosAnims = LiquidGlassNavBar.iosAnimations();
-                if (++pageFxScanTick % 45 == 0) {
-                    pageFx.scan(bar.getRootView(), iosAnims);
-                }
                 pageFx.onFrame(bar.getRootView(), iosAnims && isReelsSelected());
             }
         }
@@ -443,9 +437,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                     if (scrollHide != null) scrollHide.show();
                     SurfaceSnapshots.pauseCopies(SWITCH_COPY_PAUSE_MS);
                     overlaysEagerUntil = android.os.SystemClock.uptimeMillis() + 1500;
-                    boolean iosAnims = LiquidGlassNavBar.iosAnimations();
-                    if (pageFx != null) pageFx.scan(bar.getRootView(), iosAnims);
-                    if (iosAnims) animateTabSwitch();
+                    if (pageFx != null) pageFx.onTabSwitch();
                 }
             }
             if (headerBlur != null) {
@@ -539,27 +531,6 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
 
     private void enforce() {
         enforce(true);
-    }
-
-    /** Crisp 220ms iOS-style cross-fade + micro-scale + subtle rise on the incoming tab page. */
-    private void animateTabSwitch() {
-        float rise = dp(10);
-        for (View child : managedContent.keySet()) {
-            if (child == null || child.getVisibility() != View.VISIBLE) continue;
-            child.animate().cancel();
-            child.setAlpha(0.68f);
-            child.setScaleX(0.965f);
-            child.setScaleY(0.965f);
-            child.setTranslationY(rise);
-            child.animate()
-                    .alpha(1f)
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .translationY(0f)
-                    .setDuration(220L)
-                    .setInterpolator(IOS_EASE_OUT)
-                    .start();
-        }
     }
 
     /** @param live whether what's behind the bar may have changed this frame (see onPreDraw) */
