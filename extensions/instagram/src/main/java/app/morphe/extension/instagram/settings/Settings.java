@@ -130,13 +130,13 @@ public class Settings {
     public static final BooleanSetting GLASS_COMMENTS_FIELD = new BooleanSetting("glass_look_comments_field", false, NOT_REQUIRED);
     // "_v2".."_v6" keys: earlier builds stored older defaults on devices; the new iOS 26
     // defaults only take effect under fresh keys.
-    public static final StringSetting GLASS_BLUR_RADIUS = new StringSetting("liquid_glass_blur_radius_v6", "6", NOT_REQUIRED);
-    public static final StringSetting GLASS_REFRACTION = new StringSetting("liquid_glass_refraction_v3", "85", NOT_REQUIRED);
+    public static final StringSetting GLASS_BLUR_RADIUS = new StringSetting("liquid_glass_blur_radius_v7", "3", NOT_REQUIRED);
+    public static final StringSetting GLASS_REFRACTION = new StringSetting("liquid_glass_refraction_v5", "60", NOT_REQUIRED);
     public static final StringSetting GLASS_OPACITY = new StringSetting("liquid_glass_opacity_v6", "55", NOT_REQUIRED);
     public static final StringSetting GLASS_TINT = new StringSetting("liquid_glass_tint", "0", NOT_REQUIRED);
     public static final BooleanSetting GLASS_TILT_LIGHT = new BooleanSetting("liquid_glass_tilt_light", false, NOT_REQUIRED);
-    public static final StringSetting GLASS_PILL_HEIGHT = new StringSetting("liquid_glass_height_v5", "52", NOT_REQUIRED);
-    public static final StringSetting GLASS_SIDE_MARGIN = new StringSetting("liquid_glass_side_margin_v6", "24", NOT_REQUIRED);
+    public static final StringSetting GLASS_PILL_HEIGHT = new StringSetting("liquid_glass_height_v6", "60", NOT_REQUIRED);
+    public static final StringSetting GLASS_SIDE_MARGIN = new StringSetting("liquid_glass_side_margin_v7", "16", NOT_REQUIRED);
     public static final StringSetting GLASS_ROUNDNESS = new StringSetting("liquid_glass_roundness", "100", NOT_REQUIRED);
     public static final BooleanSetting ROUNDED_POST_CORNERS = new BooleanSetting("rounded_post_corners", false, NOT_REQUIRED);
     public static final BooleanSetting CAROUSEL_PEEK = new BooleanSetting("carousel_peek", false, NOT_REQUIRED);

@@ -76,25 +76,25 @@ public final class NavbarStyle {
 
     private NavbarStyle(int version) {
         this.version = version;
-        blurDp = intPref(Settings.GLASS_BLUR_RADIUS, 0, 40, 6);
-        refraction = intPref(Settings.GLASS_REFRACTION, 0, 100, 85) / 100f;
+        blurDp = intPref(Settings.GLASS_BLUR_RADIUS, 0, 40, 3);
+        refraction = intPref(Settings.GLASS_REFRACTION, 0, 100, 60) / 100f;
         opacity = intPref(Settings.GLASS_OPACITY, 0, 100, 55) / 100f;
-        vibrancy = 1.45f;
+        vibrancy = 1.25f;
         edgeClarity = 0.55f;
         rim = 1.0f;
         glare = 0.20f;
         shadow = 0.42f;
         int tintIndex = intPref(Settings.GLASS_TINT, 0, TINT_COLORS.length - 1, 0);
         tint = TINT_COLORS[tintIndex];
-        heightDp = intPref(Settings.GLASS_PILL_HEIGHT, 48, 84, 52);
-        sideMarginDp = intPref(Settings.GLASS_SIDE_MARGIN, 0, 60, 24);
-        bottomGapDp = 28;
+        heightDp = intPref(Settings.GLASS_PILL_HEIGHT, 48, 84, 60);
+        sideMarginDp = intPref(Settings.GLASS_SIDE_MARGIN, 0, 60, 16);
+        bottomGapDp = 14;
         roundness = intPref(Settings.GLASS_ROUNDNESS, 10, 100, 100) / 100f;
         tabInsetDp = 6;
         selectionShade = 1.0f;
-        // Wide sleek iOS 26 active capsule kissing the pill's inner top/bottom curve.
+        // Wide sleek iOS 26 active capsule hugging the pill with a 4dp inner margin.
         selectionWidthDp = 18;
-        selectionInsetDp = 3;
+        selectionInsetDp = 4;
         dropScale = 1.30f;
         shrunkScale = 0.83f;
 
@@ -136,11 +136,11 @@ public final class NavbarStyle {
     int material(boolean dark, int alpha) {
         int r, g, b;
         if (dark) {
-            // Luminous dark graphite (#1C1E22): stays visibly sleek glass even over pitch-black
-            // Reels frames while letting bright video & text glow warmly through the pill.
-            r = solid ? 0x16 : 0x1C;
-            g = solid ? 0x18 : 0x1E;
-            b = solid ? 0x1B : 0x22;
+            // Deep rich iOS 26 dark smoked glass (#141619): visibly sleek charcoal over pitch-black
+            // Reels while keeping bright feeds dark and legible without turning beige.
+            r = solid ? 0x14 : 0x14;
+            g = solid ? 0x16 : 0x16;
+            b = solid ? 0x19 : 0x19;
         } else {
             // iOS light glass tint: pure white.
             r = 0xFF;

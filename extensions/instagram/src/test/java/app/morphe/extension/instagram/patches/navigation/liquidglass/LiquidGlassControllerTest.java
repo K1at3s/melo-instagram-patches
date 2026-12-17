@@ -56,13 +56,13 @@ public class LiquidGlassControllerTest {
     @Test
     public void defaultStyleMatchesFloatingClearPreferences() {
         NavbarStyle style = NavbarStyle.get();
-        assertEquals(52, style.heightDp);
-        assertEquals(24, style.sideMarginDp);
+        assertEquals(60, style.heightDp);
+        assertEquals(16, style.sideMarginDp);
         assertEquals(18, style.selectionWidthDp);
-        assertEquals(3, style.selectionInsetDp);
-        assertEquals(0xFF1C1E22, style.material(true, 255));
+        assertEquals(4, style.selectionInsetDp);
+        assertEquals(0xFF141619, style.material(true, 255));
         assertEquals(0xFFFFFFFF, style.material(false, 255));
-        assertEquals(6f, style.blurDp, 0.001f);
+        assertEquals(3f, style.blurDp, 0.001f);
         assertEquals(0.55f, style.opacity, 0.001f);
         assertFalse(style.tiltLight);
         assertFalse(SharedPref.getBooleanPref(Settings.GLASS_REELS_FULL_SCREEN));
@@ -339,9 +339,9 @@ public class LiquidGlassControllerTest {
         assertEquals(0f, cover.getTranslationY(), 0.001f);
         assertTrue("Expected Reels overlay to lift above the glass pill, got " + overlay.getTranslationY(),
                 overlay.getTranslationY() <= -bar.getHeight());
-        assertEquals(0xFF1C1E22, drawable.materialColor(255));
-        assertTrue("Expected translucent Reels glass tint (<= 0.55), got " + drawable.currentTint(),
-                drawable.currentTint() <= 0.55f);
+        assertEquals(0xFF141619, drawable.materialColor(255));
+        assertTrue("Expected translucent Reels glass tint (<= 0.70), got " + drawable.currentTint(),
+                drawable.currentTint() <= 0.70f);
 
         // Switching back to Home restores the overlay translation cleanly.
         reelsTab.setSelected(false);
