@@ -137,6 +137,8 @@ public final class SettingsActivity {
         private final Activity activity;
         private FrameLayout root;
         private FrameLayout chromeOverlay;
+        private View rootView;
+        private boolean finishingWithAnim;
         private LinearLayout toolbar;
         private FrameLayout contentFrame;
         private LinearLayout customContainer;
@@ -199,6 +201,10 @@ public final class SettingsActivity {
                     ? Constants.PIKO_FRAGMENT_SETTINGS
                     : requestedFragmentName;
             createLayout(displayTitle, rootSettings);
+            if (savedInstanceState == null && rootView != null
+                    && app.morphe.extension.instagram.patches.navigation.liquidglass.LiquidGlassNavBar.iosAnimations()) {
+                animateIosEnter(rootView);
+            }
 
             if (activity instanceof androidx.activity.ComponentActivity) {
                 try {
@@ -214,7 +220,7 @@ public final class SettingsActivity {
                                         return;
                                     }
                                     remove();
-                                    activity.finish();
+                                    finishWithIosTransition();
                                 }
                             }
                     );
@@ -228,7 +234,7 @@ public final class SettingsActivity {
                     if (rootSettings && SettingsRestart.promptRestartIfPending(activity)) {
                         return;
                     }
-                    activity.finish();
+                    finishWithIosTransition();
                 });
             }
 
@@ -385,7 +391,7 @@ public final class SettingsActivity {
                     if (isRootSettings && SettingsRestart.promptRestartIfPending(activity)) {
                         return;
                     }
-                    activity.finish();
+                    finishWithIosTransition();
                 }
             });
             FrameLayout.LayoutParams overlayBackParams = new FrameLayout.LayoutParams(
@@ -397,6 +403,7 @@ public final class SettingsActivity {
             overlayBackParams.topMargin = InstagramPreferenceStyle.dp(activity, 6);
             chromeOverlay.addView(backButton, overlayBackParams);
 
+            rootView = root;
             root.setOnApplyWindowInsetsListener((v, insets) -> {
                 int topInset = insets.getSystemWindowInsetTop();
                 int bottomInset = insets.getSystemWindowInsetBottom();
@@ -460,6 +467,44 @@ public final class SettingsActivity {
             chromeOverlay.addView(searchEntryOverlay, entryParams);
             chromeOverlay.bringChildToFront(backButton);
             searchController.restore(restoredSearchQuery, restoredSearchMode);
+        }
+
+        private void animateIosEnter(View view) {
+            float dir = view.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
+                    ? -1f : 1f;
+            int width = view.getResources().getDisplayMetrics().widthPixels;
+            view.setTranslationX(dir * width * 0.24f);
+            view.setAlpha(0.84f);
+            view.animate()
+                    .translationX(0f)
+                    .alpha(1f)
+                    .setDuration(240L)
+                    .setInterpolator(new android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f))
+                    .start();
+        }
+
+        private void finishWithIosTransition() {
+            if (finishingWithAnim) return;
+            if (rootView == null
+                    || !app.morphe.extension.instagram.patches.navigation.liquidglass.LiquidGlassNavBar.iosAnimations()) {
+                activity.finish();
+                return;
+            }
+            finishingWithAnim = true;
+            float dir = rootView.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
+                    ? -1f : 1f;
+            int width = rootView.getResources().getDisplayMetrics().widthPixels;
+            rootView.animate().cancel();
+            rootView.animate()
+                    .translationX(dir * width * 0.30f)
+                    .alpha(0f)
+                    .setDuration(180L)
+                    .setInterpolator(new android.view.animation.PathInterpolator(0.4f, 0f, 1f, 1f))
+                    .withEndAction(() -> {
+                        activity.finish();
+                        activity.overridePendingTransition(0, 0);
+                    })
+                    .start();
         }
 
         private SettingsSearchIndex createSearchIndex(

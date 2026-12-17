@@ -78,6 +78,10 @@ public final class LiquidGlassNavBar {
         return SharedPref.getBooleanPref(Settings.GLASS_REELS_CLEAR_GLASS);
     }
 
+    public static boolean iosAnimations() {
+        return barActive() && SharedPref.getBooleanPref(Settings.GLASS_IOS_ANIMATIONS);
+    }
+
     // Share sheet and comments stay stock Android: no glass on those surfaces.
     static boolean glassShareMenu() {
         return false;

@@ -212,6 +212,8 @@
     <string name="piko_glass_switch_after_glide_desc">Lets the droplet glide to the tapped tab before opening the page</string>
     <string name="piko_glass_haptics">Drag haptics</string>
     <string name="piko_glass_haptics_desc">Subtle haptic tick as you glide across tabs</string>
+    <string name="piko_glass_ios_animations">iOS transitions &amp; Reels swipe</string>
+    <string name="piko_glass_ios_animations_desc">Smooth iOS-style depth when swiping Reels, cross-fade tab switches, and horizontal slide transitions in Melo settings</string>
     <string name="piko_glass_blur_videos">Blur behind videos</string>
     <string name="piko_glass_blur_videos_desc">Selects Instagram\'s TextureView player so feed and Reels videos blur under the glass</string>
     <string name="piko_glass_bottom_blur">Bottom edge blur</string>

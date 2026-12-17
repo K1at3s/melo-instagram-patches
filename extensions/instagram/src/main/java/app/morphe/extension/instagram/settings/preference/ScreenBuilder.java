@@ -156,6 +156,11 @@ public class ScreenBuilder {
                 str("piko_glass_haptics_desc"),
                 Settings.GLASS_HAPTICS
         ));
+        addPreference(behavior, helper.switchPreference(
+                str("piko_glass_ios_animations"),
+                str("piko_glass_ios_animations_desc"),
+                Settings.GLASS_IOS_ANIMATIONS
+        ));
         addPreference(behavior, helper.availableWhen(
                 helper.switchPreference(
                         str("piko_glass_blur_videos"),

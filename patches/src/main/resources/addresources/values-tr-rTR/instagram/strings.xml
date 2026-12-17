@@ -788,6 +788,8 @@
     <string name="piko_glass_switch_after_glide_desc">Sayfa açılmadan önce cam damlasının dokunulan sekmeye kaymasını bekler</string>
     <string name="piko_glass_haptics">Sürükleme titreşimi</string>
     <string name="piko_glass_haptics_desc">Sekmeler arasında kayarken hafif dokunsal geri bildirim verir</string>
+    <string name="piko_glass_ios_animations">iOS geçişleri ve Reels kaydırma</string>
+    <string name="piko_glass_ios_animations_desc">Reels kaydırırken yumuşak iOS derinlik efekti, akıcı sekme geçişi ve Melo ayarlarında yatay sayfa kaydırma animasyonu uygular</string>
     <string name="piko_glass_blur_videos">Videoların arkasını bulanıklaştır</string>
     <string name="piko_glass_blur_videos_desc">Akış ve Reels videolarının camın altında bulanıklaşması için Instagram\'ın TextureView oynatıcısını seçer</string>
     <string name="piko_glass_bottom_blur">Alt kenar bulanıklığı</string>
