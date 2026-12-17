@@ -963,9 +963,11 @@ final class LiquidGlassLens extends View {
             squash.target = 0f;
         }
 
-        // A tick each time the drop's center crosses onto another tab, dragged or gliding.
+        // A tick each time the drop's center crosses onto another tab while dragging in
+        // southstar21 mode. Never fire on a plain tap glide (Instagram already provides its own
+        // tap haptic) and never duplicate dragTo()'s tick in standard mode.
         View over = tabAt(x.value);
-        if (overTab != null && over != null && over != overTab && style().haptics) {
+        if (dragging && southstar21 && overTab != null && over != null && over != overTab && style().haptics) {
             performHapticFeedback(Build.VERSION.SDK_INT >= 34
                     ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
                     : HapticFeedbackConstants.CLOCK_TICK);
