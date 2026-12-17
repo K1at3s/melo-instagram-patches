@@ -3,38 +3,97 @@ package app.morphe.extension.instagram.patches.navigation.liquidglass;
 import android.view.View;
 import android.view.ViewGroup;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.WeakHashMap;
 
 /**
- * iOS-style page transitions for full-screen pagers (Reels, story viewer): while swiping, the
- * outgoing page eases gently back with subtle depth and dimming while the incoming page glides
- * smoothly into place — instead of Android's flat linear slide. Installed through ViewPager2's
- * public PageTransformer API by reflection, so no compile-time dependency on viewpager2 is needed.
- * Only pagers covering most of the screen get it; feed carousels and other small pagers are left
- * alone.
+ * iOS-style swipe depth for full-screen vertical pagers (Reels, story viewer): while swiping,
+ * pages ease gently back with subtle scale and dimming instead of Android's flat linear slide.
+ * Works both on {@code ViewPager2} (via {@code PageTransformer}) and on Instagram's custom
+ * Reels vertical pager / {@code RecyclerView} (by transforming off-center page children each
+ * frame during scroll and restoring them to 1.0 when settled).
  */
 final class PageFx {
-    private static final float SHRINK = 0.035f;
-    private static final float FADE = 0.22f;
+    private static final float SHRINK = 0.045f;
+    private static final float FADE = 0.25f;
 
     private final WeakHashMap<View, Boolean> hooked = new WeakHashMap<>();
+    private WeakReference<ViewGroup> activeReelsPager;
+    private final WeakHashMap<View, Boolean> styledPages = new WeakHashMap<>();
 
     void scan(View root, boolean enabled) {
         if (!enabled) {
             detachAll();
             return;
         }
-        scan(root, root != null ? root.getHeight() : 0);
+        int rootH = root != null ? root.getHeight() : 0;
+        scan(root, rootH);
     }
 
     void scan(View root) {
         scan(root, true);
     }
 
+    /**
+     * Called each pre-draw frame while Reels is active so Instagram's custom vertical Reels pager
+     * (which is not always a ViewPager2) gets the same silky iOS swipe depth.
+     */
+    void onFrame(View root, boolean active) {
+        if (!active) {
+            resetStyledPages();
+            return;
+        }
+        ViewGroup pager = activeReelsPager != null ? activeReelsPager.get() : null;
+        if (pager == null || !pager.isAttachedToWindow() || !pager.isShown()
+                || pager.getHeight() <= 0 || pager.getChildCount() == 0) {
+            pager = findVerticalReelsPager(root);
+            activeReelsPager = pager != null ? new WeakReference<>(pager) : null;
+            if (pager == null) {
+                resetStyledPages();
+                return;
+            }
+        }
+        int h = pager.getHeight();
+        if (h <= 0) return;
+        for (int i = 0, n = pager.getChildCount(); i < n; i++) {
+            View page = pager.getChildAt(i);
+            if (page == null || page.getVisibility() != View.VISIBLE) continue;
+            if (page.getHeight() < h * 0.7f) continue;
+            float offset = page.getTop() + page.getTranslationY();
+            float pos = Math.min(1f, Math.abs(offset) / (float) h);
+            if (pos < 0.002f || pos >= 0.998f) {
+                resetPage(page);
+            } else {
+                float eased = pos * pos * (3f - 2f * pos);
+                float s = 1f - SHRINK * eased;
+                page.setScaleX(s);
+                page.setScaleY(s);
+                page.setAlpha(1f - FADE * eased);
+                styledPages.put(page, Boolean.TRUE);
+            }
+        }
+    }
+
+    private void resetStyledPages() {
+        if (styledPages.isEmpty()) return;
+        for (View page : new java.util.ArrayList<>(styledPages.keySet())) {
+            if (page != null) resetPage(page);
+        }
+        styledPages.clear();
+    }
+
+    private static void resetPage(View page) {
+        if (page.getScaleX() != 1f) page.setScaleX(1f);
+        if (page.getScaleY() != 1f) page.setScaleY(1f);
+        if (page.getAlpha() != 1f) page.setAlpha(1f);
+    }
+
     private void detachAll() {
+        resetStyledPages();
+        activeReelsPager = null;
         if (hooked.isEmpty()) return;
         for (View pager : new java.util.ArrayList<>(hooked.keySet())) {
             if (pager == null) continue;
@@ -62,9 +121,49 @@ final class PageFx {
         }
     }
 
+    /** Finds the visible full-screen vertical pager container (ViewPager / RecyclerView) on Reels. */
+    private static ViewGroup findVerticalReelsPager(View root) {
+        if (root == null) return null;
+        int rootH = root.getHeight();
+        int rootW = root.getWidth();
+        if (rootH <= 0) return null;
+        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<>();
+        q.add(root);
+        int visited = 0;
+        int[] loc = new int[2];
+        while (!q.isEmpty() && visited++ < 2500) {
+            View v = q.poll();
+            if (v == null || v.getVisibility() != View.VISIBLE || !v.isShown()) continue;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                if (g.getHeight() >= rootH * 0.7f && g.getChildCount() >= 1 && isPagerLike(g)) {
+                    if (rootW > 0) {
+                        g.getLocationInWindow(loc);
+                        if (loc[0] + g.getWidth() <= 0 || loc[0] >= rootW) continue;
+                    }
+                    // Check if a direct child is a full-screen Reel page (not a horizontal tab pager).
+                    View first = g.getChildAt(0);
+                    if (first != null && first.getHeight() >= g.getHeight() * 0.7f
+                            && (g.canScrollVertically(1) || g.canScrollVertically(-1))) {
+                        return g;
+                    }
+                }
+                for (int i = 0, n = g.getChildCount(); i < n; i++) q.add(g.getChildAt(i));
+            }
+        }
+        return null;
+    }
+
+    private static boolean isPagerLike(ViewGroup g) {
+        for (Class<?> c = g.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            String n = c.getName();
+            if (n.contains("RecyclerView") || n.contains("ViewPager")) return true;
+        }
+        return false;
+    }
+
     private void attach(View pager, int rootHeight) {
         if (hooked.containsKey(pager)) return;
-        // Root size unknown yet: retry on the next scan instead of deciding blind.
         if (rootHeight <= 0 || pager.getHeight() <= 0) return;
         if (pager.getHeight() < rootHeight * 0.7f) {
             hooked.put(pager, Boolean.FALSE);
@@ -80,7 +179,6 @@ final class PageFx {
             set.invoke(pager, transformer);
             hooked.put(pager, Boolean.TRUE);
         } catch (Throwable ignored) {
-            // No viewpager2 at runtime or its API moved: flat slide, as before.
         }
     }
 
@@ -98,12 +196,9 @@ final class PageFx {
                     && args[0] instanceof View && args[1] instanceof Float) {
                 View page = (View) args[0];
                 float pos = Math.abs((Float) args[1]);
-                if (pos < 0.001f || pos >= 1f) {
-                    if (page.getScaleX() != 1f) page.setScaleX(1f);
-                    if (page.getScaleY() != 1f) page.setScaleY(1f);
-                    if (page.getAlpha() != 1f) page.setAlpha(1f);
+                if (pos < 0.002f || pos >= 1f) {
+                    resetPage(page);
                 } else {
-                    // Smoothstep eases small finger nudges 1:1 while curving smoothly mid-swipe.
                     float eased = pos * pos * (3f - 2f * pos);
                     float s = 1f - SHRINK * eased;
                     page.setScaleX(s);

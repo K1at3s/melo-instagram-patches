@@ -382,8 +382,12 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 }
                 scrollHide.poll();
             }
-            if (pageFx != null && ++pageFxScanTick % 45 == 0) {
-                pageFx.scan(bar.getRootView(), LiquidGlassNavBar.iosAnimations());
+            if (pageFx != null) {
+                boolean iosAnims = LiquidGlassNavBar.iosAnimations();
+                if (++pageFxScanTick % 45 == 0) {
+                    pageFx.scan(bar.getRootView(), iosAnims);
+                }
+                pageFx.onFrame(bar.getRootView(), iosAnims && isReelsSelected());
             }
         }
         // Instagram's bar redraws its glass only on the frames where what's behind it changed (a
@@ -449,7 +453,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                     boolean shown = isBarShown();
                     if (shown && !barWasShown) headerBlur.rescanSoon();
                     barWasShown = shown;
-                    if (headerBlur.onPreDraw(isDark(), live)) relaidOut = true;
+                    if (headerBlur.onPreDraw(isDark(), live, isReelsSelected())) relaidOut = true;
                 } catch (Throwable t) {
                     // Keep the bar working if the header can't be handled.
                     headerBlur = null;
@@ -537,19 +541,22 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         enforce(true);
     }
 
-    /** Crisp 160ms iOS-style cross-fade + micro-scale settle on the incoming tab page. */
+    /** Crisp 220ms iOS-style cross-fade + micro-scale + subtle rise on the incoming tab page. */
     private void animateTabSwitch() {
+        float rise = dp(10);
         for (View child : managedContent.keySet()) {
             if (child == null || child.getVisibility() != View.VISIBLE) continue;
             child.animate().cancel();
-            child.setAlpha(0.88f);
-            child.setScaleX(0.992f);
-            child.setScaleY(0.992f);
+            child.setAlpha(0.68f);
+            child.setScaleX(0.965f);
+            child.setScaleY(0.965f);
+            child.setTranslationY(rise);
             child.animate()
                     .alpha(1f)
                     .scaleX(1f)
                     .scaleY(1f)
-                    .setDuration(160L)
+                    .translationY(0f)
+                    .setDuration(220L)
                     .setInterpolator(IOS_EASE_OUT)
                     .start();
         }

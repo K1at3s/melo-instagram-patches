@@ -248,16 +248,29 @@ final class HeaderBlurController {
      * @return whether the layout changed, so the frame about to be drawn is stale
      */
     boolean onPreDraw(boolean dark) {
-        return onPreDraw(dark, true);
+        return onPreDraw(dark, true, false);
+    }
+
+    boolean onPreDraw(boolean dark, boolean live) {
+        return onPreDraw(dark, live, false);
     }
 
     /**
      * @param live whether what's under the headers may have changed this frame: if not, the
      *             blurs keep what they recorded, unless a copy of a video plays under one
+     * @param reelsSelected true while the Reels tab is active; Home/Explore headers must not
+     *                      be unclipped or redrawn on top of Reels
      */
-    boolean onPreDraw(boolean dark, boolean live) {
+    boolean onPreDraw(boolean dark, boolean live, boolean reelsSelected) {
         this.live = live;
         relaidOut = false;
+        if (reelsSelected) {
+            for (Header h : headers.values()) {
+                if (h == null) continue;
+                if (h.blur.getVisibility() != View.GONE) h.blur.setVisibility(View.GONE);
+            }
+            return false;
+        }
         long now = SystemClock.uptimeMillis();
         if (now - lastScan > SCAN_INTERVAL_MS || now < scanEveryFrameUntil) {
             lastScan = now;
@@ -339,9 +352,18 @@ final class HeaderBlurController {
     private void enforce(Header h, boolean dark) {
         View wrapper = h.wrapper;
         // Instagram may move the header to another page or drop it: undo nothing, just hide.
-        if (wrapper.getParent() != h.page || h.blur.getParent() != h.page || !h.page.isAttachedToWindow()) {
+        if (wrapper.getParent() != h.page || h.blur.getParent() != h.page || !h.page.isAttachedToWindow()
+                || !wrapper.isShown()) {
             if (h.blur.getVisibility() != View.GONE) h.blur.setVisibility(View.GONE);
             return;
+        }
+        int rootW = root.getWidth();
+        if (rootW > 0) {
+            wrapper.getLocationInWindow(location);
+            if (location[0] + wrapper.getWidth() <= 0 || location[0] >= rootW) {
+                if (h.blur.getVisibility() != View.GONE) h.blur.setVisibility(View.GONE);
+                return;
+            }
         }
         // Keep the blur right under the header if Instagram reorders the page.
         if (h.page.indexOfChild(h.blur) > h.page.indexOfChild(wrapper)) {
@@ -880,6 +902,7 @@ final class HeaderBlurController {
         boolean pastPage = false;
         for (ViewParent p = view.getParent(); p instanceof ViewGroup; p = p.getParent()) {
             ViewGroup g = (ViewGroup) p;
+            if (pastPage && isTabPager(g)) break;
             if (g.getClipChildren()) g.setClipChildren(false);
             if (g.getClipToPadding()) g.setClipToPadding(false);
             if (g == page) pastPage = true;
@@ -887,6 +910,18 @@ final class HeaderBlurController {
             g.getLocationInWindow(location);
             if (location[1] - g.getTranslationY() <= 0) break;
         }
+    }
+
+    private static boolean isTabPager(ViewGroup g) {
+        for (Class<?> c = g.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            String n = c.getName();
+            if ("androidx.viewpager2.widget.ViewPager2".equals(n)
+                    || "androidx.viewpager.widget.ViewPager".equals(n)
+                    || "androidx.recyclerview.widget.RecyclerView".equals(n)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void clearBackground(View v) {

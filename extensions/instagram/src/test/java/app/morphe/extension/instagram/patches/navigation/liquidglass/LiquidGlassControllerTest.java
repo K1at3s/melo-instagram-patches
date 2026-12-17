@@ -56,8 +56,8 @@ public class LiquidGlassControllerTest {
     @Test
     public void defaultStyleMatchesFloatingClearPreferences() {
         NavbarStyle style = NavbarStyle.get();
-        assertEquals(60, style.heightDp);
-        assertEquals(16, style.sideMarginDp);
+        assertEquals(54, style.heightDp);
+        assertEquals(22, style.sideMarginDp);
         assertEquals(18, style.selectionWidthDp);
         assertEquals(4, style.selectionInsetDp);
         assertEquals(0xFF141619, style.material(true, 255));
@@ -116,10 +116,10 @@ public class LiquidGlassControllerTest {
                 View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
         decor.layout(0, 0, 400, 1000);
 
-        // 60dp pill (120px) + 32dp gap (64px) + 100px system nav inset = 284px total height.
-        assertEquals(284, bar.getHeight());
+        // 54dp pill (108px) + 34dp gap (68px) + 100px system nav inset = 276px total height.
+        assertEquals(276, bar.getHeight());
         assertTrue("Expected bar paddingBottom (" + bar.getPaddingBottom() + ") to clear 100px nav inset + gap",
-                bar.getPaddingBottom() >= 164);
+                bar.getPaddingBottom() >= 168);
         bar.removeCallbacks(null);
         controller.destroy();
     }
