@@ -116,10 +116,10 @@ public class LiquidGlassControllerTest {
                 View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
         decor.layout(0, 0, 400, 1000);
 
-        // 60dp pill (120px) + 22dp gap (44px) + 100px system nav inset = 264px total height.
-        assertEquals(264, bar.getHeight());
+        // 60dp pill (120px) + 32dp gap (64px) + 100px system nav inset = 284px total height.
+        assertEquals(284, bar.getHeight());
         assertTrue("Expected bar paddingBottom (" + bar.getPaddingBottom() + ") to clear 100px nav inset + gap",
-                bar.getPaddingBottom() >= 144);
+                bar.getPaddingBottom() >= 164);
         bar.removeCallbacks(null);
         controller.destroy();
     }
