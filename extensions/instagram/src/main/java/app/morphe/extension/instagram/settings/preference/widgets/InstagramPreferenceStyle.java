@@ -166,7 +166,11 @@ public final class InstagramPreferenceStyle {
     }
 
     public static int searchBackgroundColor() {
-        return dark() ? 0xe62c2c2e : 0xf2e9e9eb;
+        return dark() ? 0xc2222428 : 0xdcf4f4f6;
+    }
+
+    public static int searchBorderColor() {
+        return dark() ? 0x38ffffff : 0xb8ffffff;
     }
 
     public static int primaryTextColor() {

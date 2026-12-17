@@ -76,9 +76,9 @@ public final class NavbarStyle {
 
     private NavbarStyle(int version) {
         this.version = version;
-        blurDp = intPref(Settings.GLASS_BLUR_RADIUS, 0, 40, 2);
+        blurDp = intPref(Settings.GLASS_BLUR_RADIUS, 0, 40, 6);
         refraction = intPref(Settings.GLASS_REFRACTION, 0, 100, 85) / 100f;
-        opacity = intPref(Settings.GLASS_OPACITY, 0, 100, 28) / 100f;
+        opacity = intPref(Settings.GLASS_OPACITY, 0, 100, 55) / 100f;
         vibrancy = 1.45f;
         edgeClarity = 0.55f;
         rim = 1.0f;
@@ -136,11 +136,11 @@ public final class NavbarStyle {
     int material(boolean dark, int alpha) {
         int r, g, b;
         if (dark) {
-            // Deep smoked glass (#0E1013 at ~48%): stays dark over pitch-black Reels while
-            // letting bright video/photos clearly refract through the pill like iOS 26.
-            r = solid ? 0x10 : 0x0E;
-            g = solid ? 0x12 : 0x10;
-            b = solid ? 0x15 : 0x13;
+            // Luminous dark graphite (#1C1E22): stays visibly sleek glass even over pitch-black
+            // Reels frames while letting bright video & text glow warmly through the pill.
+            r = solid ? 0x16 : 0x1C;
+            g = solid ? 0x18 : 0x1E;
+            b = solid ? 0x1B : 0x22;
         } else {
             // iOS light glass tint: pure white.
             r = 0xFF;

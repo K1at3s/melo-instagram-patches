@@ -216,8 +216,13 @@ public final class SettingsSearchController {
         bar.setLayoutDirection(View.LAYOUT_DIRECTION_LOCALE);
         GradientDrawable background = new GradientDrawable();
         background.setColor(InstagramPreferenceStyle.searchBackgroundColor());
-        background.setCornerRadius(InstagramPreferenceStyle.dp(context, 24));
+        background.setCornerRadius(InstagramPreferenceStyle.dp(context, 999));
+        background.setStroke(
+                Math.max(1, InstagramPreferenceStyle.dp(context, 1)),
+                InstagramPreferenceStyle.searchBorderColor()
+        );
         bar.setBackground(background);
+        bar.setElevation(InstagramPreferenceStyle.dp(context, 4));
         ImageView icon = new ImageView(context);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int horizontalPadding = InstagramPreferenceStyle.dp(context, 11);

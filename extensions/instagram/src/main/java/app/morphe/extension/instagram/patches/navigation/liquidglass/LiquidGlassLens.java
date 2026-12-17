@@ -1178,8 +1178,8 @@ final class LiquidGlassLens extends View {
      * and {@code fade}.
      */
     private int shadeAlpha(boolean dark, float fade) {
-        // Sleek iOS 26 resting capsule: ~17% white on dark, ~8.5% black on light.
-        float a = (dark ? 0x2C : 0x16) * style().selectionShade * fade;
+        // Sleek iOS 26 resting capsule: ~21% white on dark/Reels, ~9.5% black on light.
+        float a = (dark ? 0x36 : 0x18) * style().selectionShade * fade;
         return Math.max(0, Math.min(255, Math.round(a)));
     }
 
