@@ -31,6 +31,7 @@ public class ShareLinksTest {
         SettingsStatus.sanitizeShareLinks = true;
         SettingsStatus.customSharingDomain = true;
         SharedPref.setBooleanPref(Settings.SANITIZE_SHARE_LINKS.key, true);
+        SharedPref.setStringPref(Settings.EMBED_VIEWER_PROVIDER.key, "none");
         SharedPref.setStringPref(Settings.CUSTOM_SHARING_DOMAIN.key, "share.example.invalid");
     }
 
