@@ -87,8 +87,12 @@ public class ShareLinksTest {
 
         assertEquals("https://kkinstagram.com/reel/abc123/",
                 Links.processSharedUrl("https://www.instagram.com/reel/abc123/?igsh=xyz"));
+        assertEquals("https://kkinstagram.com/creator/reel/abc123/",
+                Links.processSharedUrl("https://www.instagram.com/creator/reel/abc123/?igsh=xyz"));
         assertEquals("https://kkinstagram.com/p/post123/?img_index=2",
                 Links.processSharedUrl("https://www.instagram.com/p/post123/?igsh=xyz&img_index=2"));
+        assertEquals("https://kkinstagram.com/creator/p/post123/",
+                Links.processSharedUrl("https://www.instagram.com/creator/p/post123/?igsh=xyz"));
         assertEquals("https://www.instagram.com/username/",
                 Links.processSharedUrl("https://www.instagram.com/username/?igsh=xyz"));
 

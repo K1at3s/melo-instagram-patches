@@ -703,7 +703,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             // Ignore off-screen prefetched video pages in ViewPager2.
             if (loc[1] + video.getHeight() <= 0 || loc[1] >= windowBottom) continue;
             View branch = video;
-            for (int depth = 0; depth < 14; depth++) {
+            for (int depth = 0; depth < 20; depth++) {
                 android.view.ViewParent vp = branch.getParent();
                 if (!(vp instanceof ViewGroup)) break;
                 ViewGroup container = (ViewGroup) vp;
@@ -723,10 +723,10 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             }
         }
 
-        // A reel that is a photo carousel has no visible video surface (even when a prefetched
-        // neighbor page in ViewPager2 has one), so if the video-based walk found no overlays,
-        // fall back to picking bottom-anchored text/rail containers structurally.
-        if (found.isEmpty()) scanPhotoReelOverlays(windowBottom, seen, found);
+        // Always also run the structural bottom-overlay scan (it skips ancestors/descendants of
+        // views already in `found`) so photo carousels AND any right-rail/caption sibling outside
+        // the video branch are reliably lifted above the glass pill.
+        scanPhotoReelOverlays(windowBottom, seen, found);
         for (View old : reelOverlays) {
             if (!seen.containsKey(old)) restoreOverlay(old);
         }

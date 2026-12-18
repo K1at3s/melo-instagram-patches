@@ -163,11 +163,11 @@ public class Links {
     private static boolean isPostOrReelPath(String path) {
         if (path == null || path.isEmpty()) return false;
         String lower = path.toLowerCase(java.util.Locale.ROOT);
-        return lower.startsWith("/p/")
-                || lower.startsWith("/reel/")
-                || lower.startsWith("/reels/")
-                || lower.startsWith("/tv/")
-                || lower.startsWith("/share/");
+        return lower.contains("/p/")
+                || lower.contains("/reel/")
+                || lower.contains("/reels/")
+                || lower.contains("/tv/")
+                || lower.contains("/share/");
     }
 
     public static String customSharingDomainSummary(String customDomain) {
@@ -216,7 +216,7 @@ public class Links {
         } else if(postType.equals(PostType.CAROUSEL)){
             link+="?img_index="+String.valueOf(position+1);
         }
-        return link;
+        return processSharedUrl(link);
     }
 
 }
