@@ -79,4 +79,19 @@ public class ShareLinksTest {
         assertEquals("https://instagram.com.example.invalid/watch?item=1%262&item=3#part",
                 Links.processSharedUrl(url));
     }
+
+    @Test
+    public void embedViewerPresetRewritesReelsAndPostsOnly() {
+        SharedPref.setStringPref(Settings.CUSTOM_SHARING_DOMAIN.key, "");
+        SharedPref.setStringPref(Settings.EMBED_VIEWER_PROVIDER.key, "kkinstagram.com");
+
+        assertEquals("https://kkinstagram.com/reel/abc123/",
+                Links.processSharedUrl("https://www.instagram.com/reel/abc123/?igsh=xyz"));
+        assertEquals("https://kkinstagram.com/p/post123/?img_index=2",
+                Links.processSharedUrl("https://www.instagram.com/p/post123/?igsh=xyz&img_index=2"));
+        assertEquals("https://www.instagram.com/username/",
+                Links.processSharedUrl("https://www.instagram.com/username/?igsh=xyz"));
+
+        SharedPref.setStringPref(Settings.EMBED_VIEWER_PROVIDER.key, Settings.EMBED_VIEWER_PROVIDER.defaultValue);
+    }
 }

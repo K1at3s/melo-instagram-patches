@@ -192,7 +192,6 @@ public final class InstantsVaultActivity {
             tileSize = (screenW - gap * (COLUMNS + 1)) / COLUMNS;
 
             PikoInstantsDb db = PikoInstantsDb.getInstance(activity);
-            db.purgeExpired();
             items = db.getAll();
             pruneThumbCache();
 
@@ -385,8 +384,7 @@ public final class InstantsVaultActivity {
                 if (wanted && !tile.loaded) {
                     tile.loaded = true;
                     thumbs.load(tile.thumbUrl, tile.row.mediaId, tile.image, dead -> {
-                        if (dead) forgetLater(tile.row.mediaId);
-                        else tile.unavailable.setVisibility(View.VISIBLE);
+                        tile.unavailable.setVisibility(View.VISIBLE);
                     });
                 } else if (!wanted && tile.loaded) {
                     tile.loaded = false;
@@ -419,21 +417,22 @@ public final class InstantsVaultActivity {
         private void pruneThumbCache() {
             File dir = new File(activity.getCacheDir(), "instants_thumbs");
             if (!dir.isDirectory()) return;
-            Set<String> activeIds = new HashSet<>();
-            for (SavedInstant instant : items) activeIds.add(instant.mediaId);
+            Set<String> activeNames = new HashSet<>();
+            for (SavedInstant instant : items) {
+                File f = cacheFile(instant.mediaId);
+                if (f != null) activeNames.add(f.getName());
+            }
             File[] files = dir.listFiles();
             if (files == null) return;
             for (File f : files) {
                 String name = f.getName();
                 if (!name.endsWith(".jpg")) continue;
-                String id = name.substring(0, name.length() - 4);
-                if (!activeIds.contains(id)) f.delete();
+                if (!activeNames.contains(name)) f.delete();
             }
         }
 
         private File cacheFile(String mediaId) {
-            if (mediaId == null || mediaId.isEmpty()) return null;
-            return new File(new File(activity.getCacheDir(), "instants_thumbs"), mediaId + ".jpg");
+            return InstantsDownloadHook.thumbCacheFile(activity, mediaId);
         }
 
         private void forgetLater(String mediaId) {
@@ -962,6 +961,7 @@ public final class InstantsVaultActivity {
                     conn.setConnectTimeout(10000);
                     conn.setReadTimeout(15000);
                     conn.setInstanceFollowRedirects(true);
+                    conn.setRequestProperty("User-Agent", "Instagram Android");
 
                     int code = conn.getResponseCode();
                     if (code != HttpURLConnection.HTTP_OK) {

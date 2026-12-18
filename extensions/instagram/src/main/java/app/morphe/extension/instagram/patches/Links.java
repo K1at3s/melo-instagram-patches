@@ -132,7 +132,11 @@ public class Links {
 
     public static String changeDomain(String url) {
         try {
-            String domain = normalizeCustomDomain(Pref.customSharingDomain());
+            String provider = Pref.embedViewerProvider().trim();
+            boolean usePreset = !provider.isEmpty()
+                    && !"none".equalsIgnoreCase(provider)
+                    && !"custom".equalsIgnoreCase(provider);
+            String domain = normalizeCustomDomain(usePreset ? provider : Pref.customSharingDomain());
             if (domain.isEmpty()) return url;
 
             Uri uri = Uri.parse(url);
@@ -144,11 +148,26 @@ public class Links {
                 return url;
             }
 
+            // Embed viewer presets only rewrite post & reel links so profile links stay native.
+            if (usePreset && !isPostOrReelPath(uri.getPath())) {
+                return url;
+            }
+
             return uri.buildUpon().encodedAuthority(domain).build().toString();
         } catch (Exception e) {
             Logger.printException(() -> "changeDomain failed: ", e);
         }
         return url;
+    }
+
+    private static boolean isPostOrReelPath(String path) {
+        if (path == null || path.isEmpty()) return false;
+        String lower = path.toLowerCase(java.util.Locale.ROOT);
+        return lower.startsWith("/p/")
+                || lower.startsWith("/reel/")
+                || lower.startsWith("/reels/")
+                || lower.startsWith("/tv/")
+                || lower.startsWith("/share/");
     }
 
     public static String customSharingDomainSummary(String customDomain) {

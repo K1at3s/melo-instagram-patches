@@ -90,18 +90,31 @@ public class PikoInstantsDb extends SQLiteOpenHelper {
             }
         }
         if (oldVersion < 4) {
-            db.execSQL("ALTER TABLE " + TABLE + " ADD COLUMN " + COL_TAKEN_AT + " INTEGER");
-            db.execSQL("ALTER TABLE " + TABLE + " ADD COLUMN " + COL_SHORTCODE + " TEXT");
+            try {
+                db.execSQL("ALTER TABLE " + TABLE + " ADD COLUMN " + COL_TAKEN_AT + " INTEGER");
+            } catch (Throwable t) {
+                Logger.printException(() -> "PikoInstantsDb.onUpgrade v4 taken_at failed", t);
+            }
+            try {
+                db.execSQL("ALTER TABLE " + TABLE + " ADD COLUMN " + COL_SHORTCODE + " TEXT");
+            } catch (Throwable t) {
+                Logger.printException(() -> "PikoInstantsDb.onUpgrade v4 shortcode failed", t);
+            }
         }
     }
 
-    /** Records an instant, ignoring duplicates (same media id). Best-effort — never throws. */
+    /**
+     * Records an instant or refreshes an existing row if newer/more complete metadata arrives
+     * (e.g. non-null CDN URLs, username, or a later expiry). Best-effort — never throws.
+     */
     public void insertOrIgnore(String mediaId, String username, String userId, String imageUrl,
                                String videoUrl, boolean isVideo, Long takenAtMillis, String shortcode) {
         if (mediaId == null || mediaId.isEmpty()) return;
         try {
             String playbackUrl = isVideo && videoUrl != null && !videoUrl.isEmpty()
                     ? videoUrl : imageUrl;
+            long expiresAt = MediaUrls.expiresAt(playbackUrl);
+            SQLiteDatabase db = getWritableDatabase();
             ContentValues cv = new ContentValues();
             cv.put(COL_ID, mediaId);
             cv.put(COL_USERNAME, username);
@@ -110,11 +123,26 @@ public class PikoInstantsDb extends SQLiteOpenHelper {
             cv.put(COL_VIDEO_URL, videoUrl);
             cv.put(COL_IS_VIDEO, isVideo ? 1 : 0);
             cv.put(COL_TS, System.currentTimeMillis());
-            cv.put(COL_EXPIRES_AT, MediaUrls.expiresAt(playbackUrl));
+            cv.put(COL_EXPIRES_AT, expiresAt);
             cv.put(COL_TAKEN_AT, takenAtMillis);
             cv.put(COL_SHORTCODE, shortcode);
-            getWritableDatabase().insertWithOnConflict(
-                TABLE, null, cv, SQLiteDatabase.CONFLICT_IGNORE);
+            long rowId = db.insertWithOnConflict(
+                    TABLE, null, cv, SQLiteDatabase.CONFLICT_IGNORE);
+            if (rowId == -1L) {
+                // Row already existed: refresh any missing URLs/metadata or newer CDN expiry.
+                ContentValues patch = new ContentValues();
+                if (imageUrl != null && !imageUrl.isEmpty()) patch.put(COL_IMAGE_URL, imageUrl);
+                if (videoUrl != null && !videoUrl.isEmpty()) patch.put(COL_VIDEO_URL, videoUrl);
+                if (isVideo) patch.put(COL_IS_VIDEO, 1);
+                if (username != null && !username.isEmpty()) patch.put(COL_USERNAME, username);
+                if (userId != null && !userId.isEmpty()) patch.put(COL_USERID, userId);
+                if (expiresAt > 0) patch.put(COL_EXPIRES_AT, expiresAt);
+                if (takenAtMillis != null && takenAtMillis > 0) patch.put(COL_TAKEN_AT, takenAtMillis);
+                if (shortcode != null && !shortcode.isEmpty()) patch.put(COL_SHORTCODE, shortcode);
+                if (patch.size() > 0) {
+                    db.update(TABLE, patch, COL_ID + "=?", new String[]{mediaId});
+                }
+            }
         } catch (Throwable t) {
             Logger.printException(() -> "PikoInstantsDb.insertOrIgnore failed", t);
         }

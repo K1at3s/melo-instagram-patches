@@ -477,4 +477,25 @@
         <item>5</item>
         <item>15</item>
     </string-array>
+
+    <string-array name="piko_array_embed_viewer_provider">
+        <item>@string/piko_embed_provider_none</item>
+        <item>kkinstagram.com</item>
+        <item>vxinstagram.com</item>
+        <item>ddinstagram.com (InstaFix)</item>
+        <item>eeinstagram.com</item>
+        <item>zzinstagram.com (Auto)</item>
+        <item>instagramez.com</item>
+        <item>@string/piko_embed_provider_custom</item>
+    </string-array>
+    <string-array name="piko_array_embed_viewer_provider_val">
+        <item>none</item>
+        <item>kkinstagram.com</item>
+        <item>vxinstagram.com</item>
+        <item>ddinstagram.com</item>
+        <item>eeinstagram.com</item>
+        <item>zzinstagram.com</item>
+        <item>instagramez.com</item>
+        <item>custom</item>
+    </string-array>
 </resources>

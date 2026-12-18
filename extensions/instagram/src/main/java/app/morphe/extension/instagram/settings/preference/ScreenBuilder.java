@@ -806,10 +806,23 @@ public class ScreenBuilder {
         }
         if (SettingsStatus.customSharingDomain) {
             addPreference(
-                    helper.editTextPreference(
-                            str("piko_custom_sharing_domain"),
-                            Links.customSharingDomainSummary(Pref.customSharingDomain()),
-                            Settings.CUSTOM_SHARING_DOMAIN
+                    helper.listPreference(
+                            str("piko_embed_viewer_provider"),
+                            str("piko_embed_viewer_provider_desc"),
+                            Settings.EMBED_VIEWER_PROVIDER
+                    )
+            );
+            addPreference(
+                    helper.availableWhen(
+                            helper.editTextPreference(
+                                    str("piko_custom_sharing_domain"),
+                                    Links.customSharingDomainSummary(Pref.customSharingDomain()),
+                                    Settings.CUSTOM_SHARING_DOMAIN
+                            ),
+                            () -> {
+                                String provider = Pref.embedViewerProvider();
+                                return provider.isEmpty() || "none".equals(provider) || "custom".equals(provider);
+                            }
                     )
             );
         }

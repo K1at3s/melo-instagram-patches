@@ -29,6 +29,10 @@
     <string name="piko_sanitize_share_links">Sanitize share links</string>
     <string name="piko_custom_sharing_domain">Custom sharing domain</string>
     <string name="piko_custom_sharing_domain_desc">Domain to use when sharing links</string>
+    <string name="piko_embed_viewer_provider">Embed viewer for Reels &amp; posts</string>
+    <string name="piko_embed_viewer_provider_desc">Rewrites shared Reel and post links to a rich embed viewer for Discord, Telegram, and WhatsApp</string>
+    <string name="piko_embed_provider_none">Off (Instagram)</string>
+    <string name="piko_embed_provider_custom">Custom domain</string>
 
     <!-- Ghost Section -->
     <string name="piko_category_ghost">Ghost</string>

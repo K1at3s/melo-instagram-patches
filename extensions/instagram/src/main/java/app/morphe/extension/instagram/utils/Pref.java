@@ -96,6 +96,10 @@ public class Pref {
         return removeLineBreaks(SharedPref.getStringPref(Settings.CUSTOM_SHARING_DOMAIN));
     }
 
+    public static String embedViewerProvider() {
+        return removeLineBreaks(SharedPref.getStringPref(Settings.EMBED_VIEWER_PROVIDER));
+    }
+
     public static boolean getTurnOnAllGhostModes() {
         return SharedPref.getBooleanPref(Settings.TURN_ON_ALL_GHOST_MODES);
     }
