@@ -103,12 +103,24 @@ public class PikoInstantsDb extends SQLiteOpenHelper {
         }
     }
 
-    /**
-     * Records an instant or refreshes an existing row if newer/more complete metadata arrives
-     * (e.g. non-null CDN URLs, username, or a later expiry). Best-effort — never throws.
-     */
+    /** Records an instant, ignoring duplicates (same media id). Best-effort — never throws. */
     public void insertOrIgnore(String mediaId, String username, String userId, String imageUrl,
                                String videoUrl, boolean isVideo, Long takenAtMillis, String shortcode) {
+        insertInternal(mediaId, username, userId, imageUrl, videoUrl, isVideo, takenAtMillis, shortcode, false);
+    }
+
+    /**
+     * Records an instant or refreshes an existing row if newer/more complete metadata arrives
+     * (e.g. previously missing CDN URLs, username, or a later expiry). Best-effort — never throws.
+     */
+    public void upsert(String mediaId, String username, String userId, String imageUrl,
+                       String videoUrl, boolean isVideo, Long takenAtMillis, String shortcode) {
+        insertInternal(mediaId, username, userId, imageUrl, videoUrl, isVideo, takenAtMillis, shortcode, true);
+    }
+
+    private void insertInternal(String mediaId, String username, String userId, String imageUrl,
+                                String videoUrl, boolean isVideo, Long takenAtMillis, String shortcode,
+                                boolean updateExisting) {
         if (mediaId == null || mediaId.isEmpty()) return;
         try {
             String playbackUrl = isVideo && videoUrl != null && !videoUrl.isEmpty()
@@ -128,8 +140,7 @@ public class PikoInstantsDb extends SQLiteOpenHelper {
             cv.put(COL_SHORTCODE, shortcode);
             long rowId = db.insertWithOnConflict(
                     TABLE, null, cv, SQLiteDatabase.CONFLICT_IGNORE);
-            if (rowId == -1L) {
-                // Row already existed: refresh any missing URLs/metadata or newer CDN expiry.
+            if (updateExisting && rowId == -1L) {
                 ContentValues patch = new ContentValues();
                 if (imageUrl != null && !imageUrl.isEmpty()) patch.put(COL_IMAGE_URL, imageUrl);
                 if (videoUrl != null && !videoUrl.isEmpty()) patch.put(COL_VIDEO_URL, videoUrl);

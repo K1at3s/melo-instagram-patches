@@ -83,7 +83,7 @@ public class InstantsDownloadHook {
             String shortcode = safeStr(md::getShortcode);
 
             PikoInstantsDb db = PikoInstantsDb.getInstance(ctx);
-            db.insertOrIgnore(id, username, userId, hasImage ? imageUrl : null,
+            db.upsert(id, username, userId, hasImage ? imageUrl : null,
                     hasVideo ? videoUrl : null, isVideo, takenAtMillis, shortcode);
             sLastCapturedKey = dedupKey;
 
