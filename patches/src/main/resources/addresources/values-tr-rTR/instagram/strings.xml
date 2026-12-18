@@ -897,4 +897,10 @@
     <string name="piko_app_lock_unlock">Kilidi aç</string>
     <string name="piko_app_lock_use_screen_lock">Ekran kilidini kullan</string>
     <string name="piko_app_lock_no_screen_lock">Uygulama kilidini kullanmak için cihazınızda ekran kilidi ayarlayın</string>
+    <string name="piko_reels_edge_gestures">Reels kenar jestleri</string>
+    <string name="piko_reels_edge_gestures_desc">Sol kenardan parlaklık, sağ kenardan ses için sürükle</string>
+    <string name="piko_reels_clean_view">Reels\'te uzun basınca temiz görünüm</string>
+    <string name="piko_reels_clean_view_desc">İzlerken butonları ve yazıları gizlemek için ekrana basılı tut</string>
+    <string name="piko_reels_auto_scroll">Reels otomatik kaydırma</string>
+    <string name="piko_reels_auto_scroll_desc">Geçerli Reel bitince otomatik olarak bir sonrakine geç</string>
 </resources>

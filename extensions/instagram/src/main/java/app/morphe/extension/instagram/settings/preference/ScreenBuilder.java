@@ -1240,6 +1240,23 @@ public class ScreenBuilder {
     }
 
     private void buildReelsSection() {
+        if (SettingsStatus.reelsComfort) {
+            addPreference(helper.switchPreference(
+                    str("piko_reels_edge_gestures"),
+                    str("piko_reels_edge_gestures_desc"),
+                    Settings.REELS_EDGE_GESTURES
+            ));
+            addPreference(helper.switchPreference(
+                    str("piko_reels_clean_view"),
+                    str("piko_reels_clean_view_desc"),
+                    Settings.REELS_CLEAN_VIEW
+            ));
+            addPreference(helper.switchPreference(
+                    str("piko_reels_auto_scroll"),
+                    str("piko_reels_auto_scroll_desc"),
+                    Settings.REELS_AUTO_SCROLL
+            ));
+        }
         if (SettingsStatus.resumeReelsAfterScrolling) {
             addPreference(helper.switchPreference(
                     str("piko_resume_reels_after_scrolling"),

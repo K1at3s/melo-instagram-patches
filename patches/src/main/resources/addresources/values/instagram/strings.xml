@@ -927,4 +927,10 @@
     <string name="piko_app_lock_unlock">Unlock</string>
     <string name="piko_app_lock_use_screen_lock">Use screen lock</string>
     <string name="piko_app_lock_no_screen_lock">Set a screen lock on your device to use App lock</string>
+    <string name="piko_reels_edge_gestures">Reels edge gestures</string>
+    <string name="piko_reels_edge_gestures_desc">Drag from the left edge for brightness, from the right edge for volume</string>
+    <string name="piko_reels_clean_view">Long-press clean view on Reels</string>
+    <string name="piko_reels_clean_view_desc">Hold the screen to hide the buttons and text while watching</string>
+    <string name="piko_reels_auto_scroll">Auto-scroll Reels</string>
+    <string name="piko_reels_auto_scroll_desc">Go to the next Reel automatically when the current one finishes</string>
 </resources>

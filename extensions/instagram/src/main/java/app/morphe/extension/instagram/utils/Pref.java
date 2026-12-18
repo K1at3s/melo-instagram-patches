@@ -578,6 +578,18 @@ public class Pref {
         return SharedPref.getBooleanPref(Settings.REEL_SEEK_BAR) && SettingsStatus.reelSeekBar;
     }
 
+    public static boolean reelsEdgeGestures() {
+        return SharedPref.getBooleanPref(Settings.REELS_EDGE_GESTURES) && SettingsStatus.reelsComfort;
+    }
+
+    public static boolean reelsCleanView() {
+        return SharedPref.getBooleanPref(Settings.REELS_CLEAN_VIEW) && SettingsStatus.reelsComfort;
+    }
+
+    public static boolean reelsAutoScroll() {
+        return SharedPref.getBooleanPref(Settings.REELS_AUTO_SCROLL) && SettingsStatus.reelsComfort;
+    }
+
     public static boolean swipeChatMedia() {
         return Utils.getContext() != null && SharedPref.getBooleanPref(Settings.SWIPE_CHAT_MEDIA) && SettingsStatus.chatMediaWalk;
     }

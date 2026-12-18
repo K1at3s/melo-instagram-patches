@@ -81,6 +81,9 @@ public class Settings {
     public static final BooleanSetting HIDE_REELS_FOLLOW_BUTTON = new BooleanSetting("hide_reels_follow_button", false, NOT_REQUIRED);
     public static final BooleanSetting HIDE_REELS_COMMENT_BAR = new BooleanSetting("hide_reels_comment_bar", false, NOT_REQUIRED);
     public static final BooleanSetting REEL_SEEK_BAR = new BooleanSetting("reel_seek_bar", false, NOT_REQUIRED);
+    public static final BooleanSetting REELS_EDGE_GESTURES = new BooleanSetting("reels_edge_gestures", false, NOT_REQUIRED);
+    public static final BooleanSetting REELS_CLEAN_VIEW = new BooleanSetting("reels_clean_view", false, NOT_REQUIRED);
+    public static final BooleanSetting REELS_AUTO_SCROLL = new BooleanSetting("reels_auto_scroll", false, NOT_REQUIRED);
     public static final BooleanSetting SWIPE_CHAT_MEDIA = new BooleanSetting("swipe_chat_media", false, NOT_REQUIRED);
     public static final BooleanSetting SWIPE_CHAT_REELS = new BooleanSetting("swipe_chat_reels", false, NOT_REQUIRED);
     public static final BooleanSetting STOP_AFTER_CHAT_REELS = new BooleanSetting("stop_after_chat_reels", false, NOT_REQUIRED);
