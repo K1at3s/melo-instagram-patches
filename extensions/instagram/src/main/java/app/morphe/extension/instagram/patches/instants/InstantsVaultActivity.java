@@ -192,6 +192,7 @@ public final class InstantsVaultActivity {
             tileSize = (screenW - gap * (COLUMNS + 1)) / COLUMNS;
 
             PikoInstantsDb db = PikoInstantsDb.getInstance(activity);
+            db.purgeAnonymous();
             items = db.getAll();
             pruneThumbCache();
 

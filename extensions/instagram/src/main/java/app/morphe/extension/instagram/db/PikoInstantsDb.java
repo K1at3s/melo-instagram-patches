@@ -226,6 +226,20 @@ public class PikoInstantsDb extends SQLiteOpenHelper {
         }
     }
 
+    /** Removes anonymous NUX/onboarding promo rows that have neither a username nor a user ID. */
+    public int purgeAnonymous() {
+        try {
+            return getWritableDatabase().delete(
+                    TABLE,
+                    "(" + COL_USERNAME + " IS NULL OR " + COL_USERNAME + " = '') AND ("
+                            + COL_USERID + " IS NULL OR " + COL_USERID + " = '')",
+                    null);
+        } catch (Throwable t) {
+            Logger.printException(() -> "PikoInstantsDb.purgeAnonymous failed", t);
+            return 0;
+        }
+    }
+
     public void delete(String mediaId) {
         try {
             getWritableDatabase().delete(TABLE, COL_ID + "=?", new String[]{mediaId});

@@ -79,6 +79,12 @@ public class InstantsDownloadHook {
 
             String username = safeStr(() -> md.getUserData().getUsername());
             String userId = safeStr(() -> md.getUserData().getUserId());
+            // Skip Instagram's anonymous NUX/onboarding demo cards ("@Someone" stock photos)
+            // which have neither a real sender username nor a user ID.
+            boolean hasUser = (username != null && !username.isEmpty())
+                    || (userId != null && !userId.isEmpty());
+            if (!hasUser) return;
+
             Long takenAtMillis = safeTakenAtMillis(md);
             String shortcode = safeStr(md::getShortcode);
 

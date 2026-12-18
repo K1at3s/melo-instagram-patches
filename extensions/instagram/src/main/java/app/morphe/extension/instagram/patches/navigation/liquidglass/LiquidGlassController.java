@@ -633,6 +633,11 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
      * ancestors up to the Reels pager boundary allow drawing outside their bounds.
      */
     private static void unclipToPager(View v) {
+        if (v instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) v;
+            if (vg.getClipChildren()) vg.setClipChildren(false);
+            if (vg.getClipToPadding()) vg.setClipToPadding(false);
+        }
         for (android.view.ViewParent p = v.getParent(); p instanceof ViewGroup; p = p.getParent()) {
             ViewGroup g = (ViewGroup) p;
             if (isPagerContainer(g)) break;
@@ -723,10 +728,10 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             }
         }
 
-        // Always also run the structural bottom-overlay scan (it skips ancestors/descendants of
-        // views already in `found`) so photo carousels AND any right-rail/caption sibling outside
-        // the video branch are reliably lifted above the glass pill.
-        scanPhotoReelOverlays(windowBottom, seen, found);
+        // Only run the structural fallback when the video-sibling walk found nothing (e.g. photo
+        // carousel Reels). Running it on video Reels descends inside Litho's caption wrapper and
+        // can clip the caption out of view.
+        if (found.isEmpty()) scanPhotoReelOverlays(windowBottom, seen, found);
         for (View old : reelOverlays) {
             if (!seen.containsKey(old)) restoreOverlay(old);
         }
@@ -818,10 +823,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private static boolean isPagerContainer(ViewGroup g) {
         for (Class<?> c = g.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
             String n = c.getName();
-            if ("androidx.recyclerview.widget.RecyclerView".equals(n)
-                    || "android.support.v7.widget.RecyclerView".equals(n)
-                    || "androidx.viewpager2.widget.ViewPager2".equals(n)
-                    || "androidx.viewpager.widget.ViewPager".equals(n)) {
+            if (n.contains("RecyclerView") || n.contains("ViewPager")) {
                 return true;
             }
         }
