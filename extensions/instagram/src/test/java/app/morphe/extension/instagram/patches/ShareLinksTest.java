@@ -95,6 +95,9 @@ public class ShareLinksTest {
                 Links.processSharedUrl("https://www.instagram.com/creator/p/post123/?igsh=xyz"));
         assertEquals("https://www.instagram.com/username/",
                 Links.processSharedUrl("https://www.instagram.com/username/?igsh=xyz"));
+        assertEquals("https://kkinstagram.com/reel/abc123/",
+                Links.rewriteClipboardText("https://www.instagram.com/reel/abc123/?igsh=xyz"));
+        assertEquals(null, Links.rewriteClipboardText("check this https://www.instagram.com/reel/abc123/"));
 
         SharedPref.setStringPref(Settings.EMBED_VIEWER_PROVIDER.key, Settings.EMBED_VIEWER_PROVIDER.defaultValue);
     }

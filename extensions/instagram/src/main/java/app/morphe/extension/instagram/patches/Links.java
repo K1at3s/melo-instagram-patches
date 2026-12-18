@@ -9,6 +9,9 @@ package app.morphe.extension.instagram.patches;
 
 import static app.morphe.extension.instagram.utils.IgStr.str;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.net.Uri;
 import java.io.IOException;
 import java.net.URI;
@@ -33,6 +36,8 @@ public class Links {
     private static final Pattern VALID_DOMAIN =
             Pattern.compile("[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*(:\\d{1,5})?");
     private static final boolean DISABLE_ADS;
+    private static volatile boolean sClipboardRegistered;
+    private static volatile String sLastRewrittenClip;
     private static final ShareLinkSanitizer SHARE_LINK_SANITIZER = new ShareLinkSanitizer(
             "instagram.com",
             Arrays.asList("comment_id", "img_index", "open_comments", "story_media_id"),
@@ -128,6 +133,53 @@ public class Links {
         // Clean the original Instagram URL before changing its host.
         String sanitizedUrl = sanitizeSharedUrl(url);
         return SettingsStatus.customSharingDomain ? changeDomain(sanitizedUrl) : sanitizedUrl;
+    }
+
+    /**
+     * Watches clipboard writes while Instagram is in the foreground so "Copy link" on Reels and
+     * posts (including Pando/client-built URLs that bypass PermalinkResponseImpl) always gets
+     * sanitized and rewritten to the selected embed viewer or custom sharing domain.
+     */
+    public static void registerClipboardRewriter() {
+        if (sClipboardRegistered) return;
+        try {
+            Context ctx = app.morphe.extension.shared.Utils.getContext();
+            if (ctx == null) return;
+            ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null) return;
+            sClipboardRegistered = true;
+            cm.addPrimaryClipChangedListener(() -> {
+                try {
+                    if (!cm.hasPrimaryClip()) return;
+                    ClipData clip = cm.getPrimaryClip();
+                    if (clip == null || clip.getItemCount() == 0) return;
+                    CharSequence raw = clip.getItemAt(0).getText();
+                    if (raw == null) return;
+                    String text = raw.toString().trim();
+                    if (text.equals(sLastRewrittenClip)) return;
+                    String rewritten = rewriteClipboardText(text);
+                    if (rewritten == null || rewritten.equals(text)) return;
+                    sLastRewrittenClip = rewritten;
+                    CharSequence label = clip.getDescription() != null
+                            ? clip.getDescription().getLabel() : "link";
+                    cm.setPrimaryClip(ClipData.newPlainText(label != null ? label : "link", rewritten));
+                } catch (Throwable ignored) {
+                }
+            });
+        } catch (Throwable t) {
+            Logger.printException(() -> "registerClipboardRewriter failed", t);
+        }
+    }
+
+    /** Rewrites a copied Instagram URL if it is a standalone http(s) link; returns null otherwise. */
+    static String rewriteClipboardText(String text) {
+        if (text == null || text.isEmpty()) return null;
+        if (!(text.startsWith("http://") || text.startsWith("https://"))) return null;
+        for (int i = 0; i < text.length(); i++) {
+            if (Character.isWhitespace(text.charAt(i))) return null;
+        }
+        String rewritten = processSharedUrl(text);
+        return rewritten != null && !rewritten.equals(text) ? rewritten : null;
     }
 
     public static String changeDomain(String url) {

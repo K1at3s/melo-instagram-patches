@@ -154,7 +154,11 @@ public class SettingsStatus {
     public static boolean sanitizeShareLinks = false;
     public static void sanitizeShareLinks() {sanitizeShareLinks = true;}
     public static boolean customSharingDomain = false;
-    public static void customSharingDomain() {customSharingDomain = true;}
+    public static void customSharingDomain() {
+        if (customSharingDomain) return;
+        customSharingDomain = true;
+        app.morphe.extension.instagram.patches.Links.registerClipboardRewriter();
+    }
     public static boolean linksSection() {
         return (openLinksExternally || sanitizeShareLinks || customSharingDomain);
     }
