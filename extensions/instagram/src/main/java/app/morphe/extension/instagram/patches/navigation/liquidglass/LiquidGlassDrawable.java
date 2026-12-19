@@ -537,6 +537,10 @@ final class LiquidGlassDrawable extends Drawable {
         // Pill origin in the parent's coordinate space.
         float originX = host.getLeft() + host.getTranslationX() + pill.left;
         float originY = host.getTop() + host.getTranslationY() + pill.top;
+        // On Reels the content stops above the bar (so the caption and right rail stay clear of
+        // it), which leaves the strip behind the pill empty and the glass reads as black. Sample
+        // the band just above the pill instead: the playing reel, blurred, like iOS over video.
+        if (overMedia && originY >= pill.height()) originY -= pill.height();
 
         RecordingCanvas rc = backdrop.beginRecording(w, h);
         try {
